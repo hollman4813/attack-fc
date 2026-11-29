@@ -2034,6 +2034,7 @@
             <option value="active">정상</option>
             <option value="injured">부상</option>
             <option value="resting">휴식</option>
+            <option value="longrest">장기 휴식</option>
             <option value="left">탈퇴</option>
           </select>
           <div id="ep-rest" style="display:none;margin-top:8px;padding:10px;background:#f4f7fb;border:1px solid #dde4ee;border-radius:8px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">복귀 예정 (월)</div><input id="ep-rest-ret" type="month" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;background:#fff"></div>
@@ -3111,7 +3112,7 @@ function squadRender(){
     const s = sm[p.name]||{}, x = pw[p.id]||{};
     const st = p.status||'active';
     const inj = st==='injured' ? injInfo(p.id) : null;
-    const stTag = inj ? `<span class="sq-tag hurt">${inj.tag}</span>` : st==='resting' ? '<span class="sq-tag rest">휴식</span>' : '';
+    const stTag = inj ? `<span class="sq-tag hurt">${inj.tag}</span>` : st==='resting' ? `<span class="sq-tag rest">${restLbl(p)}</span>` : '';
     const role = p.nickname ? `<span class="sq-tag role">${luEsc(p.nickname)}</span>` : '';
     const sub = posDetail(p);
     const photo = p.photo_url ? `<img src="${p.photo_url}" referrerpolicy="no-referrer" alt="">` : `<b>${luEsc(p.name.slice(0,1))}</b>`;
@@ -3127,9 +3128,10 @@ function squadRender(){
   const keys = cur==='all' ? [...posOrder,'etc'] : [cur];
   keys.forEach(k=>{ if(groups[k] && groups[k].length) html += sec(k, groups[k]); });
   const inact = inactive.filter(p=>cur==='all' || posOf(p).cat===cur).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
-  const hurt = inact.filter(p=>p.status==='injured'), rest = inact.filter(p=>p.status==='resting');
+  const hurt = inact.filter(p=>p.status==='injured'), rest = inact.filter(p=>p.status==='resting' && !isLongRest(p)), lrest = inact.filter(p=>p.status==='resting' && isLongRest(p));
   if (hurt.length) html += sec('x', hurt, '부상');
   if (rest.length) html += sec('x', rest, '휴식');
+  if (lrest.length) html += sec('x', lrest, '장기 휴식');
   const total = players.filter(p=>p.status!=='left').length;
   const chips = ['all',...posOrder].map(k=>`<button class="sq-chip${cur===k?' on':''}" onclick="squadFilter('${k}')">${k==='all'?'전체':k}</button>`).join('');
   document.getElementById('squad-list').innerHTML =
@@ -4935,9 +4937,12 @@ async function injLoad(fresh){
   if (!fresh && window._injMap) return window._injMap;
   const d = await luGet('injuries'); window._injMap = (d && typeof d === 'object') ? d : {}; return window._injMap;
 }
-function epInjToggle(){ const v = document.getElementById('ep-status').value, el = document.getElementById('ep-inj'), er = document.getElementById('ep-rest'); if (el) el.style.display = v === 'injured' ? 'block' : 'none'; if (er) er.style.display = v === 'resting' ? 'block' : 'none'; }
+function epInjToggle(){ const v = document.getElementById('ep-status').value, el = document.getElementById('ep-inj'), er = document.getElementById('ep-rest'); if (el) el.style.display = v === 'injured' ? 'block' : 'none'; if (er) er.style.display = (v === 'resting' || v === 'longrest') ? 'block' : 'none'; }
 // 부상 표기: 태그 "부상 3주", 보조 "발목 · 12/10 복귀 예정"
 // 휴식 표기: 보조 "2027.02 복귀 예정"
+// 장기 휴식: status는 'resting' 그대로, lineup_store 'injuries'에 long:true
+function isLongRest(p){ const j = (window._injMap||{})[p.id]; return (p.status==='resting') && !!(j && j.long); }
+function restLbl(p){ return isLongRest(p) ? '장기 휴식' : '휴식'; }
 function restInfo(pid){ const j = (window._injMap||{})[pid]; if (!j || !j.ret) return ''; const [y,mo] = j.ret.split('-'); return `${y}.${mo} 복귀 예정`; }
 function injInfo(pid){
   const j = (window._injMap||{})[pid]; if (!j) return { tag:'부상', sub:'' };
@@ -4973,6 +4978,7 @@ function loadEditPlayer() {
     document.getElementById('ep-inj-weeks').value = String(j.weeks || 0);
     document.getElementById('ep-inj-since').value = j.since || new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
     document.getElementById('ep-rest-ret').value = j.ret || '';
+    if (p.status==='resting' && j.long) document.getElementById('ep-status').value = 'longrest';
     epInjToggle(); });
 }
 
@@ -5020,7 +5026,7 @@ async function updatePlayer() {
     nickname: document.getElementById('ep-nickname').value.trim() || null,
     nationality: document.getElementById('ep-nationality').value.trim() || '대한민국',
     join_date: document.getElementById('ep-join-date').value || null,
-    status: document.getElementById('ep-status').value
+    status: document.getElementById('ep-status').value === 'longrest' ? 'resting' : document.getElementById('ep-status').value
   };
   if (photoUrl) body.photo_url = photoUrl;
 
@@ -5035,7 +5041,7 @@ async function updatePlayer() {
     try {
       const m = { ...(await injLoad(true)) };
       if (body.status === 'injured') m[id] = { part: document.getElementById('ep-inj-part').value || '', weeks: +document.getElementById('ep-inj-weeks').value || 0, since: document.getElementById('ep-inj-since').value || '' };
-      else if (body.status === 'resting') { const ret = document.getElementById('ep-rest-ret').value; if (ret) m[id] = { ret }; else delete m[id]; }   // 휴식 복귀 예정 월
+      else if (body.status === 'resting') { const ret = document.getElementById('ep-rest-ret').value, long = document.getElementById('ep-status').value === 'longrest'; if (ret || long) m[id] = { ...(ret?{ret}:{}), ...(long?{long:true}:{}) }; else delete m[id]; }   // 휴식 복귀 예정 월
       else delete m[id];
       await luPut('injuries', m); window._injMap = m;
     } catch(e) {}
@@ -5152,7 +5158,7 @@ function plyProfile(p){
   const pof = posOf(p), st = p.status||'active';
   const posLine = [POS_NAME[pof.cat]||pof.cat, ...pof.list].filter(Boolean).join(' · ');
   const inj = st==='injured' && typeof injInfo==='function' ? injInfo(p.id) : null;
-  const stTag = inj ? ` <span class="sq-tag hurt">${inj.tag}</span>` : st==='resting' ? ' <span class="sq-tag rest">휴식</span>' : '';
+  const stTag = inj ? ` <span class="sq-tag hurt">${inj.tag}</span>` : st==='resting' ? ` <span class="sq-tag rest">${typeof restLbl==='function'?restLbl(p):'휴식'}</span>` : '';
   const nick = p.nickname ? ` <span class="sq-tag role">${luEsc(p.nickname)}</span>` : '';
   return {
     pos: `<div class="pd-pos">${luEsc(posLine)}${nick}${stTag}</div>`,
@@ -5183,7 +5189,7 @@ function pdRender(){
   const pof = posOf(p), subPos = pof.list;
   const st = p.status||'active';
   const posLine = [posMap[pof.cat]||pof.cat, ...subPos].filter(Boolean).join(' · ');
-  const stTag = st==='injured' ? ' <span class="sq-tag hurt">부상</span>' : st==='resting' ? ' <span class="sq-tag rest">휴식</span>' : '';
+  const stTag = st==='injured' ? ' <span class="sq-tag hurt">부상</span>' : st==='resting' ? ` <span class="sq-tag rest">${typeof restLbl==='function'?restLbl(p):'휴식'}</span>` : '';
   const nick = p.nickname ? ` <span class="sq-tag role">${luEsc(p.nickname)}</span>` : '';
   // 포지션: 라인업 기록(쿼터 단위) 우선, 없으면 등록된 세부 포지션
   const plans = (_rctx && _rctx.plans) || {};
