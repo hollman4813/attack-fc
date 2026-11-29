@@ -4895,10 +4895,21 @@ async function updateMatch() {
   }
 }
 
+// 등번호 중복 검사: 탈퇴 선수 제외, 수정 중인 본인 제외. 쓰는 사람이 있으면 안내 후 true
+function numTaken(num, selfId){
+  if (!num) return false;
+  const who = (allPlayers||[]).find(p => p.number===num && p.status!=='left' && String(p.id)!==String(selfId||''));
+  if (!who) return false;
+  const used = new Set((allPlayers||[]).filter(p=>p.status!=='left' && p.number!=null).map(p=>p.number));
+  const near = []; for (let d=1; d<99 && near.length<5; d++) for (const n of [num-d, num+d]) if (n>=1 && n<=99 && !used.has(n) && near.length<5) near.push(n);
+  alert(`${num}번은 이미 ${who.name} 선수가 쓰고 있어요.\n\n가까운 빈 번호: ${near.sort((a,b)=>a-b).join(', ')}`);
+  return true;
+}
 async function addPlayer() {
   const name = document.getElementById('np-name').value.trim();
   const number = parseInt(document.getElementById('np-number').value);
   if (!name || !number) { alert('이름과 등번호는 필수입니다!'); return; }
+  if (numTaken(number)) { document.getElementById('np-number').focus(); return; }
 
   const body = {
     name,
@@ -4984,6 +4995,7 @@ function loadEditPlayer() {
 
 async function updatePlayer() {
   const id = document.getElementById('ep-select').value;
+  if (numTaken(parseInt(document.getElementById('ep-number').value), id)) { document.getElementById('ep-number').focus(); return; }
   if (!id) { alert('선수를 선택해주세요!'); return; }
 
   // 사진 업로드
@@ -6158,6 +6170,7 @@ async function memSetRole(uid, role){
     const v = prompt(`신규 선수 "${m.requested_name}" 를 새로 등록하고 승인해요.\n등번호를 입력하세요 (비워도 돼요)`, '');
     if(v===null) return;
     num = parseInt(v) || null;
+    if (num && typeof allPlayers!=='undefined' && numTaken(num)) return;
   }
   try{ await rpc('approve_member', { p_user: uid, p_role: role, p_number: num }); }catch(e){ alert('처리하지 못했어요.\n' + e.message); }
   memAdminLoad();
