@@ -6108,6 +6108,7 @@ async function memSubmit(confirmNew){
   }
   await memLoadMine(); acctRender(); gateRender();
 }
+const MEM_SEL = (u, cur) => `<select onchange="memSetRole('${u}',this.value)" style="padding:5px;border:1px solid var(--border);border-radius:6px;font:inherit;font-size:12px">${['member','staff','admin'].map(r=>`<option value="${r}" ${cur===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`;
 async function memAdminLoad(){
   const box = document.getElementById('a-members'); if(!box) return;
   if(!authSession || !myMember || myMember.role!=='admin'){
@@ -6117,8 +6118,15 @@ async function memAdminLoad(){
   try{ rows = await rpc('list_members'); }catch(e){ box.innerHTML = `<div style="color:#c62828">불러오지 못했어요: ${luEsc(e.message)}</div>`; return; }
   window._members = rows;
   if(!rows.length){ box.innerHTML = '<div>가입한 회원이 없어요.</div>'; return; }
-  const sel = (u, cur) => `<select onchange="memSetRole('${u}',this.value)" style="padding:5px;border:1px solid var(--border);border-radius:6px;font:inherit;font-size:12px">${['member','staff','admin'].map(r=>`<option value="${r}" ${cur===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`;
-  box.innerHTML = rows.map(m=>{
+  const pend = rows.filter(m=>m.role==='pending'), joined = rows.filter(m=>m.role!=='pending');
+  // 요청 건만 여기서 보여주고, 가입 회원은 별도 목록으로
+  box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding-bottom:${pend.length?'2px':'0'}"><b style="flex:1;font-size:13px;color:var(--text)">가입 요청 <span style="color:${pend.length?'#d35400':'var(--muted)'}">${pend.length}건</span></b></div>`
+    + (pend.length ? pend.map(memRow).join('') : '<div style="padding:10px 0 4px;color:var(--muted)">새 가입 요청이 없어요.</div>')
+    + `<button class="adm-btn" style="width:100%;margin-top:12px;padding:10px;font-size:13px" onclick="memListOpen()">가입 회원 목록 (${joined.length}명) ›</button>`;
+  if (document.getElementById('mem-list-pop')) memListOpen();
+}
+function memRow(m){
+  const sel = (u, cur) => MEM_SEL(u, cur);
     const pend = m.role==='pending';
     const who = m.player_name ? `<b>${luEsc(m.player_name)}</b>` : (m.requested_name ? `<b>${luEsc(m.requested_name)}</b> <span style="font-size:11px;color:#c0392b">${pend?'신규(명단에 없음)':'미연결'}</span>` : '<span style="color:var(--muted)">이름 미입력</span>');
     const sub = `${luEsc(m.kakao_nickname||'')}${m.requested_birth?` · 생일 ${m.requested_birth}`:''}`;
@@ -6128,7 +6136,20 @@ async function memAdminLoad(){
       <button class="adm-btn" onclick="memRelink('${m.user_id}')">선수 연결</button>
       <button class="adm-btn" style="background:#fff;border-color:#f0c4c4;color:#c62828" onclick="memReject('${m.user_id}')">${pend?'반려':'삭제'}</button>
     </div>`;
-  }).join('');
+}
+function memListOpen(){
+  const rows = (window._members||[]).filter(m=>m.role!=='pending');
+  let ov = document.getElementById('mem-list-pop');
+  const y = ov ? ov.scrollTop : 0;
+  if (!ov) { ov = document.createElement('div'); ov.id='mem-list-pop'; ov.className='mem-ov'; ov.style.zIndex=9600; ov.style.background='var(--bg)'; document.body.appendChild(ov); }
+  const order = { admin:0, staff:1, member:2 };
+  const L = [...rows].sort((a,b)=>(order[a.role]??3)-(order[b.role]??3) || String(a.player_name||a.requested_name||'').localeCompare(String(b.player_name||b.requested_name||''),'ko'));
+  ov.innerHTML = `<div style="max-width:420px;margin:0 auto;padding-bottom:30px">
+    <button onclick="document.getElementById('mem-list-pop').remove()" style="background:none;border:none;color:var(--skyblue);font:inherit;font-size:14px;padding:6px 0;cursor:pointer">← 닫기</button>
+    <div style="font-size:17px;font-weight:800;margin:8px 0 12px">가입 회원 <span style="color:var(--muted);font-weight:700">${L.length}명</span></div>
+    <div class="card" style="padding:0 12px">${L.length ? L.map(memRow).join('').replace('border-top:1px solid var(--border);','') : '<div style="padding:14px 0;color:var(--muted);font-size:13px">가입한 회원이 없어요.</div>'}</div>
+  </div>`;
+  ov.scrollTop = y;
 }
 async function memSetRole(uid, role){
   const m = (window._members||[]).find(x=>x.user_id===uid);
