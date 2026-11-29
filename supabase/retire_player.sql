@@ -1,6 +1,6 @@
 -- ATTACK F.C. 선수 탈퇴(퇴단) 처리
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run. 여러 번 실행해도 안전해요.
--- 경기 기록·이름·등번호는 팀 기록으로 남기고, 개인정보(사진·생일·지역·별명)와 카카오 연결 계정은 삭제합니다.
+-- 경기 기록·이름은 팀 기록으로 남기고, 등번호·개인정보(사진·생일·지역·별명)와 카카오 연결 계정은 삭제합니다.
 
 -- 1) players.status 에 'left'(탈퇴) 값 허용 -----------------------------------
 do $$
@@ -26,7 +26,7 @@ begin
   if not exists (select 1 from public.players where id = p_player) then raise exception '선수를 찾을 수 없어요'; end if;
   if p_retire then
     update public.players
-       set status = 'left', photo_url = null, birth_date = null, region = null, nickname = null
+       set status = 'left', number = null, photo_url = null, birth_date = null, region = null, nickname = null
      where id = p_player;
     -- 연결된 카카오 계정 삭제 (members 행은 cascade 로 함께 삭제)
     delete from auth.users where id in (select user_id from public.members where player_id = p_player and user_id <> auth.uid());
@@ -48,3 +48,6 @@ language sql stable security definer set search_path = public as $$
     and not exists (select 1 from public.members m where m.player_id = p.id)
   order by p.name
 $$;
+
+-- 4) 이미 탈퇴한 선수의 등번호 비우기 (한 번만 실행돼도 OK) ----------------------
+update public.players set number = null where status = 'left' and number is not null;

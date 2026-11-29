@@ -5065,9 +5065,13 @@ async function deletePlayer() {
   if (!id) { alert('선수를 선택해주세요!'); return; }
   const p = allPlayers.find(x=>x.id===parseInt(id));
   if (!p) return;
-  if (!confirm(`${p.name} 선수를 탈퇴 처리할까요?\n\n· 스쿼드·참석 명단에서 빠져요\n· 사진·생일·지역·별명, 카카오 연결 계정은 삭제돼요\n· 이름·등번호와 경기 기록은 팀 기록으로 남아요`)) return;
+  if (!confirm(`${p.name} 선수를 탈퇴 처리할까요?\n\n· 스쿼드·참석 명단에서 빠져요\n· 등번호·사진·생일·지역·별명, 카카오 연결 계정은 삭제돼요\n· 이름과 경기 기록은 팀 기록으로 남아요`)) return;
   try {
     await rpc('admin_retire_player', { p_player: p.id, p_retire: true });
+    // 등번호 비우기 (다른 선수가 쓸 수 있게)
+    await fetch(`${SUPA_URL}/rest/v1/players?id=eq.${p.id}`, { method:'PATCH',
+      headers: { 'apikey': SUPA_KEY, 'Authorization': `Bearer ${SUPA_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ number: null }) }).catch(()=>{});
   } catch(e) {
     const missing = /admin_retire_player|function|schema cache/i.test(e.message||'');
     alert(missing ? '탈퇴 처리 기능이 아직 준비되지 않았어요.\nSupabase SQL Editor에서 supabase/retire_player.sql 을 먼저 실행해 주세요.' : '탈퇴 처리하지 못했어요.\n' + e.message);
