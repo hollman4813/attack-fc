@@ -5214,9 +5214,9 @@ function pdRender(){
     plan.forEach(e=>{ const fm = e && LU_FORMATIONS[e.formation]; if(!fm) return;
       Object.keys(e.slots||{}).forEach(k=>{ const sl = e.slots[k], def = fm.find(x=>x[0]===k); if(!sl || !def) return;
         let w = 0; if(sl.p===p.id) w += (sl.s && sl.s!==sl.p) ? .5 : 1; if(sl.s===p.id && sl.s!==sl.p) w += .5;
-        if(w){ const g = LU_TO_SUB[def[1]]||def[1]; posQ[g] = (posQ[g]||0) + w; } }); }); });   // LB·RB → FB 처럼 묶어서 합산
+        if(w) posQ[def[1]] = (posQ[def[1]]||0) + w; }); }); });
   const posList = Object.entries(posQ).sort((a,b)=>b[1]-a[1]);
-  const posXY = {}; Object.values(LU_FORMATIONS).forEach(f=>f.forEach(a=>{ const k = LU_TO_SUB[a[1]]||a[1]; const o = posXY[k] || (posXY[k] = {sx:0,sy:0,n:0}); o.sx+=a[2]; o.sy+=a[3]; o.n++; })); Object.values(posXY).forEach(o=>{ o.x = Math.round(o.sx/o.n); o.y = Math.round(o.sy/o.n); }); ['FB','WF'].forEach(k=>{ if(posXY[k]) posXY[k].x = 22; });   // 좌우 묶음은 측면에 표시
+  const posXY = {}; Object.values(LU_FORMATIONS).forEach(f=>f.forEach(a=>{ const o = posXY[a[1]] || (posXY[a[1]] = {sx:0,sy:0,n:0}); o.sx+=a[2]; o.sy+=a[3]; o.n++; })); Object.values(posXY).forEach(o=>{ o.x = Math.round(o.sx/o.n); o.y = Math.round(o.sy/o.n); });
   const subXY = {GK:[50,88],CB:[50,72],FB:[18,68],CDM:[50,58],CM:[50,46],CAM:[50,34],CF:[50,16],WF:[20,22]};
   const subName = SUB_POS_NAME;
   const fq = n => (n%1? n.toFixed(1) : n)+'Q';
@@ -5809,13 +5809,13 @@ function mrRender(){
   played.forEach(r=>{
     const plan = D.plans[r.match_id]; if(!plan) return; let hit = false;
     plan.forEach(e=>{ const fm = LU_FORMATIONS[e.formation]; if(!fm) return;
-      Object.keys(e.slots||{}).forEach(k=>{ const sl = e.slots[k], def = fm.find(x=>x[0]===k); if(!def) return; const g = LU_TO_SUB[def[1]]||def[1];   // 세부 위치 묶어서 합산
+      Object.keys(e.slots||{}).forEach(k=>{ const sl = e.slots[k], def = fm.find(x=>x[0]===k); if(!def) return; const g = def[1];
         let w = 0; if(sl.p===D.p.id) w += (sl.s && sl.s!==sl.p) ? .5 : 1; if(sl.s===D.p.id && sl.s!==sl.p) w += .5;
         if(w){ posQ[g] = (posQ[g]||0) + w; hit = true; } }); });
     if(hit) planGames++;
   });
   const posList = Object.entries(posQ).sort((a,b)=>b[1]-a[1]), posTotal = posList.reduce((s,x)=>s+x[1],0);
-  const posXY = {}; Object.values(LU_FORMATIONS).forEach(f=>f.forEach(a=>{ const k = LU_TO_SUB[a[1]]||a[1]; const o = posXY[k] || (posXY[k] = {sx:0,sy:0,n:0}); o.sx+=a[2]; o.sy+=a[3]; o.n++; })); Object.values(posXY).forEach(o=>{ o.x = Math.round(o.sx/o.n); o.y = Math.round(o.sy/o.n); }); ['FB','WF'].forEach(k=>{ if(posXY[k]) posXY[k].x = 22; });   // 좌우 묶음은 측면에 표시
+  const posXY = {}; Object.values(LU_FORMATIONS).forEach(f=>f.forEach(a=>{ const o = posXY[a[1]] || (posXY[a[1]] = {sx:0,sy:0,n:0}); o.sx+=a[2]; o.sy+=a[3]; o.n++; })); Object.values(posXY).forEach(o=>{ o.x = Math.round(o.sx/o.n); o.y = Math.round(o.sy/o.n); });
   // 좌우 대칭 포지션(CB·CM 등)은 평균이 가운데로 모이므로 그대로 중앙에 표시
   const fq = n => (n%1? n.toFixed(1) : n)+'쿼터';
   // 함께한 기간
@@ -5920,7 +5920,10 @@ function mrRender(){
   }
   // 시즌 최다 포지션 (라인업 기록 기준)
   const mpv = window._mpv || 'C', mpLbl = D.scope==='all' ? '통산' : '시즌';
-  const mp = posList.length ? { code: LU_TO_SUB[posList[0][0]] || posList[0][0], q: posList[0][1], pct: Math.round(posList[0][1]/posTotal*100) } : null;
+  // 개인 카드: LB·RB → FB 처럼 묶어서 합산한 포지션 (아래 '많이 뛴 포지션' 카드는 실제 위치 그대로)
+  const mpG = {}; posList.forEach(([g,v])=>{ const k = LU_TO_SUB[g]||g; mpG[k] = (mpG[k]||0) + v; });
+  const mpTop = Object.entries(mpG).sort((x,y)=>y[1]-x[1])[0];
+  const mp = mpTop ? { code: mpTop[0], q: mpTop[1], pct: Math.round(mpTop[1]/posTotal*100) } : null;
   ov.innerHTML = `<div style="max-width:440px;margin:0 auto;padding-bottom:40px">
     <button onclick="ovClose('my-record')" style="background:none;border:none;color:var(--skyblue);font:inherit;font-size:14px;padding:6px 0;cursor:pointer">← 닫기</button>
     <div class="tc">
