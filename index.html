@@ -1406,7 +1406,7 @@
   .ab-staff span:not(.sv-av){flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
   .ab-staff b{font-size:14.5px;color:var(--text)}
   .ab-staff small{font-size:12px;color:var(--muted)}
-  .ab-staff em{font-style:normal;font-family:'Teko','Noto Sans KR',sans-serif;font-size:22px;font-weight:600;color:#c7d2e1}
+  .ab-staff em{font-style:normal;font-size:12px;font-weight:700;color:var(--team-deep);background:#eef3fa;padding:5px 10px;border-radius:999px;max-width:55%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ab-rule{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0}
   .ab-rule+.ab-rule{border-top:1px solid var(--border)}
   .ab-rule b{font-size:13px;font-weight:800;color:var(--team-deep);padding-top:1px}
@@ -3963,7 +3963,7 @@ async function aboutOpen(){
     </section>
     <section class="ab-sec"><h4>HISTORY</h4><ol class="ab-tl">${ABOUT_HISTORY.map(h=>`<li class="${h.sample?'smp':''}"><em>${h.y}</em><div><b>${luEsc(h.t)}</b>${h.d?`<span>${luEsc(h.d)}</span>`:''}</div></li>`).join('')}</ol></section>
     <section class="ab-sec"><h4>유니폼 변천사</h4><div class="ab-kits">${ABOUT_KITS.map(k=>`<figure class="${k.sample?'smp':''}"><div class="ab-kimg">${k.img?`<img src="${k.img}" alt="${luEsc(k.n)}" loading="lazy">`:kitSvg(k)}${k.now?'<i class="ab-now">NOW</i>':''}</div><figcaption><em>${k.y}</em><b>${luEsc(k.n)}</b></figcaption></figure>`).join('')}</div></section>
-    ${staff.length ? `<section class="ab-sec"><h4>운영진</h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b><small>${luEsc(p.nickname)}</small></span><em>${p.number??''}</em></div>`).join('')}</div></section>` : ''}
+    ${staff.length ? `<section class="ab-sec"><h4>운영진</h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b></span><em>${luEsc(p.nickname)}</em></div>`).join('')}</div></section>` : ''}
     <section class="ab-sec"><h4>회칙 요약 <small>2027 시즌부터</small></h4>
       ${row('회비', '20대 월 1.5만 원<br>30대 이상 월 2만 원<br>키퍼 월 1만 원<br><small style="color:var(--muted)">분기(3개월)마다 내요. 2027년 1분기는 2~3월분만 내요.</small>')}
       ${row('휴식', '피할 수 없는 사정이나 가벼운 부상으로 한 달가량 못 나오면 운영진과 상의해 1개월 휴식을 신청할 수 있어요. 다음 분기 회비에서 빼드려요.')}
