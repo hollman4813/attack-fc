@@ -3993,7 +3993,7 @@ async function aboutOpen(){
     </section>
     <section class="ab-sec"><h4>HISTORY</h4><ol class="ab-tl">${ABOUT_HISTORY.map(h=>`<li class="${h.sample?'smp':''}"><em>${h.y}</em><div><b>${luEsc(h.t)}</b>${h.d?`<span>${luEsc(h.d)}</span>`:''}</div></li>`).join('')}</ol></section>
     <section class="ab-sec"><h4>유니폼 변천사</h4><div class="ab-kits">${ABOUT_KITS.map(k=>`<figure class="${k.sample?'smp':''}" ${k.img?`onclick="kitView(${ABOUT_KITS.indexOf(k)})"`:''}><div class="ab-kimg">${k.img?`<img src="${k.img}" alt="${luEsc(k.n)}" loading="lazy">`:kitSvg(k)}${k.now?'<i class="ab-now">NOW</i>':''}</div><figcaption><em>${k.y}</em><b>${luEsc(k.n)}</b></figcaption></figure>`).join('')}</div></section>
-    ${staff.length ? `<section class="ab-sec"><h4>운영진</h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b></span><em>${luEsc(p.nickname)}</em></div>`).join('')}</div></section>` : ''}
+    ${staff.length ? `<section class="ab-sec"><h4>운영진 <small>2026 시즌</small></h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b></span><em>${luEsc(p.nickname)}</em></div>`).join('')}</div></section>` : ''}
     <section class="ab-sec"><h4>회칙 요약 <small>2027 시즌부터</small></h4>
       ${row('회비', '20대 월 1.5만 원<br>30대 이상 월 2만 원<br>키퍼 월 1만 원<br><small style="color:var(--muted)">분기(3개월)마다 내요. 2027년 1분기는 2~3월분만 내요.</small>')}
       ${row('휴식', '피할 수 없는 사정이나 가벼운 부상으로 한 달가량 못 나오면 운영진과 상의해 1개월 휴식을 신청할 수 있어요. 다음 분기 회비에서 빼드려요.')}
