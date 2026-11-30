@@ -1378,6 +1378,26 @@
   .ab-sec h4 small{font-size:11px;font-weight:600;letter-spacing:0;color:var(--muted)}
   .ab-lead{margin:0 0 8px;font-size:14.5px;line-height:1.7;color:var(--text)}
   .ab-lead:last-child{margin:0}
+  .ab-tl{list-style:none;margin:0;padding:0 0 0 4px;position:relative}
+  .ab-tl::before{content:'';position:absolute;left:63px;top:8px;bottom:8px;width:2px;background:#e3e9f2;border-radius:1px}
+  .ab-tl li{display:grid;grid-template-columns:52px 1fr;gap:22px;padding:8px 0;position:relative}
+  .ab-tl li::after{content:'';position:absolute;left:55px;top:15px;width:10px;height:10px;border-radius:50%;background:#0f2347;box-shadow:0 0 0 3px #fff}
+  .ab-tl li.smp::after{background:#c7d2e1}
+  .ab-tl em{font-style:normal;font-family:'Teko','Noto Sans KR',sans-serif;font-size:21px;font-weight:600;line-height:1.25;color:var(--team-deep)}
+  .ab-tl div{display:flex;flex-direction:column;gap:2px;padding-left:4px}
+  .ab-tl b{font-size:14px;color:var(--text)}
+  .ab-tl span{font-size:12.5px;color:var(--muted)}
+  .ab-tl li.smp b,.ab-tl li.smp em{color:#9aa7b8}
+  .ab-kits{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none}
+  .ab-kits::-webkit-scrollbar{display:none}
+  .ab-kits figure{flex:none;width:132px;margin:0;scroll-snap-align:start}
+  .ab-kimg{aspect-ratio:1;border-radius:14px;background:linear-gradient(160deg,#f4f7fb,#e6edf6);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .ab-kimg svg{width:78%;height:78%}
+  .ab-kimg img{width:100%;height:100%;object-fit:cover}
+  .ab-kits figcaption{display:flex;flex-direction:column;gap:1px;padding:8px 2px 0}
+  .ab-kits figcaption em{font-style:normal;font-family:'Teko','Noto Sans KR',sans-serif;font-size:18px;font-weight:600;line-height:1;color:var(--team-deep)}
+  .ab-kits figcaption b{font-size:12.5px;font-weight:600;color:var(--text)}
+  .ab-kits .smp figcaption b{color:#9aa7b8}
   .ab-staff{display:flex;flex-direction:column}
   .ab-staff>div{display:flex;align-items:center;gap:12px;padding:9px 0}
   .ab-staff>div+div{border-top:1px solid var(--border)}
@@ -3896,6 +3916,25 @@ function admSecretTap(){
   if(_admTaps === 1) window._aboutT = setTimeout(()=>{ if(_admTaps===1) aboutOpen(); }, 380);   // 한 번 탭: 팀 소개
 }
 // ── About ATTACK FC (엠블럼 탭) ──
+// 히스토리·유니폼: 항목 추가는 여기 배열만 고치면 됨 (sample:true 는 샘플 표시)
+const ABOUT_HISTORY = [
+  { y:'2006', t:'ATTACK FC 창단', d:'안산에서 첫 킥오프' },
+  { y:'2012', t:'샘플 · 첫 리그 참가', d:'내용을 알려주시면 바꿔드려요', sample:true },
+  { y:'2018', t:'샘플 · 엠블럼 리뉴얼', d:'내용을 알려주시면 바꿔드려요', sample:true },
+  { y:'2026', t:'팀 앱 오픈', d:'출석·라인업·기록·평점을 앱으로' },
+];
+// img: 사진 경로 (없으면 색으로 그린 그림). c1 몸통, c2 소매·포인트, c3 칼라
+const ABOUT_KITS = [
+  { y:'2006', n:'샘플 · 창단 유니폼', c1:'#c62828', c2:'#ffffff', c3:'#ffffff', sample:true },
+  { y:'2015', n:'샘플 · 홈 화이트', c1:'#f5f7fa', c2:'#0f2347', c3:'#0f2347', sample:true },
+  { y:'2020', n:'샘플 · 홈 네이비', c1:'#0f2347', c2:'#8ec5ff', c3:'#f2c94c', sample:true },
+  { y:'2026', n:'샘플 · 동계 유니폼', c1:'#1d3f73', c2:'#0a1a36', c3:'#f2c94c', sample:true },
+];
+function kitSvg(k){
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 14 L22 20 L6 42 L22 54 L30 46 L30 108 L90 108 L90 46 L98 54 L114 42 L98 20 L82 14 Q60 30 38 14Z" fill="${k.c1}" stroke="rgba(0,0,0,.12)" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M22 20 L6 42 L22 54 L28 47 Z M98 20 L114 42 L98 54 L92 47 Z" fill="${k.c2}"/><path d="M38 14 Q60 30 82 14 L77 12 Q60 25 43 12Z" fill="${k.c3}"/>
+    <circle cx="74" cy="44" r="6" fill="${k.c2}" opacity=".9"/></svg>`;
+}
 async function aboutOpen(){
   let ov = document.getElementById('about-pop');
   if (!ov) { ov = document.createElement('div'); ov.id = 'about-pop'; document.body.appendChild(ov); }
@@ -3919,6 +3958,8 @@ async function aboutOpen(){
       <p class="ab-lead">2006년에 시작한 안산·화성 지역 아마추어 축구팀이에요. 이기는 것만큼 <b>공격적으로, 즐겁게</b> 뛰는 걸 중요하게 생각해요.</p>
       <p class="ab-lead">출석, 라인업, 경기 기록, 평점까지 이 앱으로 함께 관리해요.</p>
     </section>
+    <section class="ab-sec"><h4>HISTORY</h4><ol class="ab-tl">${ABOUT_HISTORY.map(h=>`<li class="${h.sample?'smp':''}"><em>${h.y}</em><div><b>${luEsc(h.t)}</b>${h.d?`<span>${luEsc(h.d)}</span>`:''}</div></li>`).join('')}</ol></section>
+    <section class="ab-sec"><h4>유니폼 변천사</h4><div class="ab-kits">${ABOUT_KITS.map(k=>`<figure class="${k.sample?'smp':''}"><div class="ab-kimg">${k.img?`<img src="${k.img}" alt="">`:kitSvg(k)}</div><figcaption><em>${k.y}</em><b>${luEsc(k.n)}</b></figcaption></figure>`).join('')}</div></section>
     ${staff.length ? `<section class="ab-sec"><h4>운영진</h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b><small>${luEsc(p.nickname)}</small></span><em>${p.number??''}</em></div>`).join('')}</div></section>` : ''}
     <section class="ab-sec"><h4>회칙 요약 <small>2027 시즌부터</small></h4>
       ${row('회비', '20대 월 1.5만 원<br>30대 이상 월 2만 원<br>키퍼 월 1만 원<br><small style="color:var(--muted)">분기(3개월)마다 내요. 2027년 1분기는 2~3월분만 내요.</small>')}
