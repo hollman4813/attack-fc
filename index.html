@@ -3958,7 +3958,7 @@ async function aboutOpen(){
       <div class="ab-nums"><div><b>${yrs}<small>년</small></b><span>함께한 시간</span></div><div><b>${live.length}<small>명</small></b><span>등록 선수</span></div><div><b>${live.filter(p=>p.status==='active').length}<small>명</small></b><span>활동 중</span></div></div>
     </header>
     <section class="ab-sec"><h4>ABOUT</h4>
-      <p class="ab-lead">2006년에 시작한 안산·화성 지역 아마추어 축구팀이에요. 이기는 것만큼 <b>공격적으로, 즐겁게</b> 뛰는 걸 중요하게 생각해요.</p>
+      <p class="ab-lead">2006년에 시작한 아마추어 축구팀이에요. 이기는 것만큼 <b>공격적으로, 즐겁게</b> 뛰는 걸 중요하게 생각해요.</p>
       <p class="ab-lead">출석, 라인업, 경기 기록, 평점까지 이 앱으로 함께 관리해요.</p>
     </section>
     <section class="ab-sec"><h4>HISTORY</h4><ol class="ab-tl">${ABOUT_HISTORY.map(h=>`<li class="${h.sample?'smp':''}"><em>${h.y}</em><div><b>${luEsc(h.t)}</b>${h.d?`<span>${luEsc(h.d)}</span>`:''}</div></li>`).join('')}</ol></section>
