@@ -3409,7 +3409,7 @@ async function loadTeamStats() {
     const days = [1,2,3,4,5,6,0].filter(d=>dm[d]);
     if (days.length) {
       const best = Math.max(...days.map(d=>dm[d].att/dm[d].elig));
-      html += `<section class="ovc"><h3 class="ovc-h"><span>요일별 참여율</span><span class="ovc-pill">용병 제외</span></h3><div class="ts-dw">${days.map(d=>{ const o = dm[d], r = Math.round(o.att/o.elig*100), avg = (o.att/o.n).toFixed(1).replace(/\.0$/,'');
+      html += `<section class="ovc"><h3 class="ovc-h"><span>요일별 참여율 <small style="font-size:11px;font-weight:500;color:var(--muted);margin-left:4px">용병 제외</small></span></h3><div class="ts-dw">${days.map(d=>{ const o = dm[d], r = Math.round(o.att/o.elig*100), avg = (o.att/o.n).toFixed(1).replace(/\.0$/,'');
         return `<div class="${o.att/o.elig===best?'on':''}"><b>${DOW[d]}</b><i><u style="width:${r}%"></u></i><span>${r}<small>%</small></span><small>${o.n}경기 · 평균 ${avg}명</small></div>`; }).join('')}</div></section>`;
     } }
   html += tsLeader('승리요정 TOP 5', luckyRank, p=>`${p.winRate}<small>%</small>`, p=>`출전 ${p.attended}경기 ${p.winsWhenPlayed}승`, '데이터 없음 (3경기 이상 참석자 없음)');
