@@ -1398,6 +1398,18 @@
   .ab-kits figcaption em{font-style:normal;font-family:'Teko','Noto Sans KR',sans-serif;font-size:22px;font-weight:600;line-height:1;color:var(--team-deep)}
   .ab-kits figcaption b{font-size:14px;font-weight:600;color:var(--text)}
   .ab-kits .smp figcaption b{color:#9aa7b8}
+  .ab-kits figure[onclick]{cursor:zoom-in}
+  #kit-lb{position:fixed;inset:0;z-index:9900;background:#050c1a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(56px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px));animation:klIn .2s ease}
+  @keyframes klIn{from{opacity:0}to{opacity:1}}
+  #kit-lb img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:8px}
+  .kl-cap{margin-top:14px;display:flex;align-items:baseline;gap:8px;color:#fff;flex-wrap:wrap;justify-content:center;text-align:center}
+  .kl-cap em{font-style:normal;font-family:'Teko','Noto Sans KR',sans-serif;font-size:22px;font-weight:600;color:#f2c94c}
+  .kl-cap b{font-size:15px}
+  .kl-cap span{font-size:12px;color:rgba(255,255,255,.5)}
+  .kl-x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .kl-x svg{width:18px;height:18px}
+  .kl-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:28px;line-height:1;cursor:pointer;padding-bottom:4px}
+  .kl-nav.p{left:8px}.kl-nav.n{right:8px}
   .ab-now{position:absolute;top:8px;left:8px;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 7px;border-radius:6px;background:#f2c94c;color:#0f2347}
   .ab-staff{display:flex;flex-direction:column}
   .ab-staff>div{display:flex;align-items:center;gap:12px;padding:9px 0}
@@ -3933,6 +3945,23 @@ const ABOUT_KITS = [
   { y:'시즌 2', n:'세 번째 유니폼', img:'about/kit5.jpg' },
   { y:'시즌 3', n:'현재 유니폼 · 20주년', img:'about/kit8.jpg', now:true },
 ];
+// 유니폼 사진 크게 보기: 원본(_full) · 좌우 넘김 · 배경 탭으로 닫기
+function kitView(i){
+  const L = ABOUT_KITS.filter(k=>k.img); let idx = L.indexOf(ABOUT_KITS[i]); if (idx<0) return;
+  let lb = document.getElementById('kit-lb');
+  if (!lb) { lb = document.createElement('div'); lb.id = 'kit-lb'; document.body.appendChild(lb); }
+  const show = () => { const k = L[idx];
+    lb.innerHTML = `<button class="kl-x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <img src="${k.img.replace(/\.jpg$/,'_full.jpg')}" alt="${luEsc(k.n)}" onerror="this.onerror=null;this.src='${k.img}'">
+      <div class="kl-cap"><em>${luEsc(k.y)}</em><b>${luEsc(k.n)}</b><span>${idx+1} / ${L.length}</span></div>
+      ${idx>0?'<button class="kl-nav p" aria-label="이전">‹</button>':''}${idx<L.length-1?'<button class="kl-nav n" aria-label="다음">›</button>':''}`;
+  };
+  const go = d => { const n = idx + d; if (n<0 || n>=L.length) return; idx = n; show(); };
+  lb.onclick = e => { const t = e.target.closest('button'); if (t && t.classList.contains('p')) return go(-1); if (t && t.classList.contains('n')) return go(1); if (e.target.tagName!=='IMG') lb.remove(); };
+  let sx = null; lb.ontouchstart = e => { sx = e.touches[0].clientX; };
+  lb.ontouchend = e => { if (sx==null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); };
+  show();
+}
 function kitSvg(k){
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 14 L22 20 L6 42 L22 54 L30 46 L30 108 L90 108 L90 46 L98 54 L114 42 L98 20 L82 14 Q60 30 38 14Z" fill="${k.c1}" stroke="rgba(0,0,0,.12)" stroke-width="1.5" stroke-linejoin="round"/>
     <path d="M22 20 L6 42 L22 54 L28 47 Z M98 20 L114 42 L98 54 L92 47 Z" fill="${k.c2}"/><path d="M38 14 Q60 30 82 14 L77 12 Q60 25 43 12Z" fill="${k.c3}"/>
@@ -3962,7 +3991,7 @@ async function aboutOpen(){
       <p class="ab-lead">출석, 라인업, 경기 기록, 평점까지 이 앱으로 함께 관리해요.</p>
     </section>
     <section class="ab-sec"><h4>HISTORY</h4><ol class="ab-tl">${ABOUT_HISTORY.map(h=>`<li class="${h.sample?'smp':''}"><em>${h.y}</em><div><b>${luEsc(h.t)}</b>${h.d?`<span>${luEsc(h.d)}</span>`:''}</div></li>`).join('')}</ol></section>
-    <section class="ab-sec"><h4>유니폼 변천사</h4><div class="ab-kits">${ABOUT_KITS.map(k=>`<figure class="${k.sample?'smp':''}"><div class="ab-kimg">${k.img?`<img src="${k.img}" alt="${luEsc(k.n)}" loading="lazy">`:kitSvg(k)}${k.now?'<i class="ab-now">NOW</i>':''}</div><figcaption><em>${k.y}</em><b>${luEsc(k.n)}</b></figcaption></figure>`).join('')}</div></section>
+    <section class="ab-sec"><h4>유니폼 변천사</h4><div class="ab-kits">${ABOUT_KITS.map(k=>`<figure class="${k.sample?'smp':''}" ${k.img?`onclick="kitView(${ABOUT_KITS.indexOf(k)})"`:''}><div class="ab-kimg">${k.img?`<img src="${k.img}" alt="${luEsc(k.n)}" loading="lazy">`:kitSvg(k)}${k.now?'<i class="ab-now">NOW</i>':''}</div><figcaption><em>${k.y}</em><b>${luEsc(k.n)}</b></figcaption></figure>`).join('')}</div></section>
     ${staff.length ? `<section class="ab-sec"><h4>운영진</h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b></span><em>${luEsc(p.nickname)}</em></div>`).join('')}</div></section>` : ''}
     <section class="ab-sec"><h4>회칙 요약 <small>2027 시즌부터</small></h4>
       ${row('회비', '20대 월 1.5만 원<br>30대 이상 월 2만 원<br>키퍼 월 1만 원<br><small style="color:var(--muted)">분기(3개월)마다 내요. 2027년 1분기는 2~3월분만 내요.</small>')}
