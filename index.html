@@ -1357,6 +1357,47 @@
   .ts-cl b{font-family:'Teko','Noto Sans KR',sans-serif;font-size:22px;font-weight:600;line-height:1;color:var(--team-navy)}
   .ts-cl b small{font-size:12px;color:var(--muted);font-weight:500}
   .ts-cl>small{font-size:10.5px;color:var(--muted)}
+  /* About ATTACK FC */
+  #about-pop{position:fixed;inset:0;z-index:9800;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f3f6fb;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
+  #about-pop.on{opacity:1;transform:none}
+  .ab-wrap{max-width:480px;margin:0 auto;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));position:relative}
+  .ab-x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,calc(50% - 228px));z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px)}
+  .ab-x svg{width:18px;height:18px}
+  .ab-hero{background:radial-gradient(120% 80% at 50% 0%,#1d3f73 0%,#0f2347 55%,#0a1a36 100%);color:#fff;text-align:center;padding:calc(54px + env(safe-area-inset-top,0px)) 20px 26px;border-radius:0 0 28px 28px}
+  .ab-hero img{width:104px;height:104px;border-radius:50%;box-shadow:0 0 0 6px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.35)}
+  .ab-wp{margin-top:20px;font-family:'Barlow Condensed',var(--font-display);font-style:italic;font-weight:700;font-size:22px;letter-spacing:.12em;color:#8ec5ff;line-height:1}
+  .ab-at{font-family:'Barlow Condensed',var(--font-display);font-style:italic;font-weight:800;font-size:60px;letter-spacing:.02em;line-height:.95}
+  .ab-since{margin-top:10px;font-size:12px;font-weight:600;letter-spacing:.14em;color:rgba(255,255,255,.6)}
+  .ab-nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;border-top:1px solid rgba(255,255,255,.12);padding-top:16px}
+  .ab-nums div+div{border-left:1px solid rgba(255,255,255,.12)}
+  .ab-nums b{display:block;font-family:'Teko','Noto Sans KR',sans-serif;font-size:34px;font-weight:600;line-height:.9;color:#f2c94c}
+  .ab-nums span{font-size:11px;color:rgba(255,255,255,.65)}
+  .ab-nums b small{font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;margin-left:2px;color:rgba(242,201,76,.8)}
+  .ab-sec{background:#fff;margin:14px 14px 0;border-radius:18px;padding:18px 18px 16px;box-shadow:0 1px 3px rgba(15,40,80,.06)}
+  .ab-sec h4{margin:0 0 12px;font-size:12px;font-weight:800;letter-spacing:.14em;color:#1e88e5;display:flex;align-items:baseline;gap:6px}
+  .ab-sec h4 small{font-size:11px;font-weight:600;letter-spacing:0;color:var(--muted)}
+  .ab-lead{margin:0 0 8px;font-size:14.5px;line-height:1.7;color:var(--text)}
+  .ab-lead:last-child{margin:0}
+  .ab-staff{display:flex;flex-direction:column}
+  .ab-staff>div{display:flex;align-items:center;gap:12px;padding:9px 0}
+  .ab-staff>div+div{border-top:1px solid var(--border)}
+  .ab-staff .sv-av{width:40px;height:40px;flex:none;min-width:0}
+  .ab-staff span:not(.sv-av){flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .ab-staff b{font-size:14.5px;color:var(--text)}
+  .ab-staff small{font-size:12px;color:var(--muted)}
+  .ab-staff em{font-style:normal;font-family:'Teko','Noto Sans KR',sans-serif;font-size:22px;font-weight:600;color:#c7d2e1}
+  .ab-rule{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0}
+  .ab-rule+.ab-rule{border-top:1px solid var(--border)}
+  .ab-rule b{font-size:13px;font-weight:800;color:var(--team-deep);padding-top:1px}
+  .ab-rule p{margin:0;font-size:13.5px;line-height:1.65;color:var(--text)}
+  .ab-steps{list-style:none;margin:0;padding:0;counter-reset:st;display:flex;flex-direction:column;gap:12px}
+  .ab-steps li{counter-increment:st;display:grid;grid-template-columns:28px 1fr;column-gap:10px;align-items:center}
+  .ab-steps li::before{content:counter(st);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:#0f2347;color:#f2c94c;font-family:'Teko','Noto Sans KR',sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;padding-top:2px}
+  .ab-steps b{font-size:14px;color:var(--text)}
+  .ab-steps span{font-size:12.5px;color:var(--muted)}
+  .ab-note{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#f4f7fb;font-size:12.5px;color:var(--muted)}
+  .ab-cta{margin-top:14px;width:100%;height:48px;border:0;border-radius:12px;background:#FEE500;color:#191600;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .ab-foot{text-align:center;margin-top:24px;font-size:11px;letter-spacing:.14em;color:#a0acbd}
   .ts-dw{display:flex;flex-direction:column;gap:10px}
   .ts-dw>div{display:grid;grid-template-columns:22px 1fr 44px 92px;align-items:center;gap:8px}
   .ts-dw b{font-size:13px;font-weight:800;color:var(--team-deep);text-align:center}
@@ -1444,7 +1485,7 @@
 <div id="sticky-header" style="position:sticky;top:0;z-index:100">
 <div class="team-hero-header" id="team-hero-header" style="position:relative">
   <div class="hero-main" style="padding:14px 16px">
-    <img class="hero-emblem" src="emblem_v4.png" alt="ATTACK FC" onclick="admSecretTap()" style="width:48px;height:48px;border-radius:50%;object-fit:cover">
+    <img class="hero-emblem" src="emblem_v4.png" alt="ATTACK FC" onclick="admSecretTap()" style="width:48px;height:48px;border-radius:50%;object-fit:cover;cursor:pointer">
     <div class="hero-info" style="flex:1;margin-left:12px">
       <div class="team-name" style="font-size:17px;font-weight:700;color:#fff;white-space:nowrap;display:flex;align-items:center;gap:8px">ATTACK FC<button id="season-badge" class="hd-season" onclick="seasonAdmin()"><span>2026 시즌</span></button></div>
       <div class="team-sub" style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:4px">창단 2006 · <img src="https://flagcdn.com/w40/kr.png" style="width:16px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:2px"> 대한민국</div>
@@ -3850,8 +3891,52 @@ function admEditPlayer(id){ admOpen('a-card-editplayer', ()=>{ document.getEleme
 let _admTaps = 0, _admTapT = 0;
 function admSecretTap(){
   const now = Date.now(); _admTaps = (now - _admTapT < 600) ? _admTaps + 1 : 1; _admTapT = now;
-  if(_admTaps >= 5){ _admTaps = 0; openAdminTab(); }
+  clearTimeout(window._aboutT);
+  if(_admTaps >= 5){ _admTaps = 0; openAdminTab(); return; }
+  if(_admTaps === 1) window._aboutT = setTimeout(()=>{ if(_admTaps===1) aboutOpen(); }, 380);   // 한 번 탭: 팀 소개
 }
+// ── About ATTACK FC (엠블럼 탭) ──
+async function aboutOpen(){
+  let ov = document.getElementById('about-pop');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'about-pop'; document.body.appendChild(ov); }
+  document.documentElement.style.overflow = 'hidden';
+  const yrs = new Date().getFullYear() - 2006;
+  const players = await api('players?select=id,name,number,photo_url,nickname,status').catch(()=>[]);
+  const live = (players||[]).filter(p=>p.status!=='left');
+  const ORD = ['감독','주장','매니저','운영','매치','경기'];
+  const rk = n => { const i = ORD.findIndex(k => (n||'').includes(k)); return i<0 ? 99 : i; };
+  const staff = live.filter(p=>(p.nickname||'').trim()).sort((a,b)=>rk(a.nickname)-rk(b.nickname));
+  const row = (t, d) => `<div class="ab-rule"><b>${t}</b><p>${d}</p></div>`;
+  ov.innerHTML = `<div class="ab-wrap">
+    <button class="ab-x" onclick="aboutClose()" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <header class="ab-hero">
+      <img src="emblem_v4.png" alt="ATTACK FC">
+      <div class="ab-wp">WE PLAY TO</div><div class="ab-at">ATTACK</div>
+      <div class="ab-since">SINCE 2006 · 안산 · 화성</div>
+      <div class="ab-nums"><div><b>${yrs}<small>년</small></b><span>함께한 시간</span></div><div><b>${live.length}<small>명</small></b><span>등록 선수</span></div><div><b>${live.filter(p=>p.status==='active').length}<small>명</small></b><span>활동 중</span></div></div>
+    </header>
+    <section class="ab-sec"><h4>ABOUT</h4>
+      <p class="ab-lead">2006년에 시작한 안산·화성 지역 아마추어 축구팀이에요. 이기는 것만큼 <b>공격적으로, 즐겁게</b> 뛰는 걸 중요하게 생각해요.</p>
+      <p class="ab-lead">출석, 라인업, 경기 기록, 평점까지 이 앱으로 함께 관리해요.</p>
+    </section>
+    ${staff.length ? `<section class="ab-sec"><h4>운영진</h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b><small>${luEsc(p.nickname)}</small></span><em>${p.number??''}</em></div>`).join('')}</div></section>` : ''}
+    <section class="ab-sec"><h4>회칙 요약 <small>2027 시즌부터</small></h4>
+      ${row('회비', '20대 월 1.5만 원<br>30대 이상 월 2만 원<br>키퍼 월 1만 원<br><small style="color:var(--muted)">분기(3개월)마다 내요. 2027년 1분기는 2~3월분만 내요.</small>')}
+      ${row('휴식', '피할 수 없는 사정이나 가벼운 부상으로 한 달가량 못 나오면 운영진과 상의해 1개월 휴식을 신청할 수 있어요. 다음 분기 회비에서 빼드려요.')}
+      ${row('출전', '경기에 온 사람은 모두 최소 2쿼터를 뛰어요. 라인업은 감독이, 팀원 소통은 주장이 맡아요.')}
+      ${row('운영진', '임기는 1년이에요. 공정성을 해치거나 역할을 하기 어려우면 교체할 수 있어요.')}
+      ${row('탈퇴', '중도 탈퇴 시 낸 회비는 환불되지 않아요. 3개월 이상 참여가 어려우면 휴식 상태로 바뀌어요.')}
+    </section>
+    <section class="ab-sec"><h4>가입 안내</h4>
+      <ol class="ab-steps"><li><b>문의</b><span>운영진에게 연락해 함께 뛰어보세요.</span></li><li><b>가입 요청</b><span>앱에서 카카오 로그인 후 이름을 입력해요.</span></li><li><b>승인</b><span>운영진이 확인하면 선수로 등록돼요.</span></li></ol>
+      <p class="ab-note">선수 출신(엘리트·프로)이 아닌 아마추어를 위한 팀이에요.</p>
+      ${typeof authSession!=='undefined' && authSession ? '' : `<button class="ab-cta" onclick="aboutClose();gateRender()">카카오로 가입 요청하기</button>`}
+    </section>
+    <div class="ab-foot">© ATTACK FC</div>
+  </div>`;
+  requestAnimationFrame(()=>ov.classList.add('on'));
+}
+function aboutClose(){ const ov = document.getElementById('about-pop'); document.documentElement.style.overflow = ''; if (ov) { ov.classList.remove('on'); setTimeout(()=>ov.remove(), 250); } }
 function openAdminTab(btn) {
   if (isAdmin) { showAdminPage(); return; }
   const pw = prompt('관리자 비밀번호를 입력하세요:');
