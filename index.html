@@ -1357,6 +1357,15 @@
   .ts-cl b{font-family:'Teko','Noto Sans KR',sans-serif;font-size:22px;font-weight:600;line-height:1;color:var(--team-navy)}
   .ts-cl b small{font-size:12px;color:var(--muted);font-weight:500}
   .ts-cl>small{font-size:10.5px;color:var(--muted)}
+  .ts-dw{display:flex;flex-direction:column;gap:10px}
+  .ts-dw>div{display:grid;grid-template-columns:22px 1fr 44px 92px;align-items:center;gap:8px}
+  .ts-dw b{font-size:13px;font-weight:800;color:var(--team-deep);text-align:center}
+  .ts-dw i{height:10px;border-radius:5px;background:#eef2f8;overflow:hidden}
+  .ts-dw u{display:block;height:100%;border-radius:5px;background:#9fb3cf}
+  .ts-dw .on u{background:var(--team-navy)}
+  .ts-dw span{font-family:'Teko','Noto Sans KR',sans-serif;font-size:20px;font-weight:600;line-height:1;text-align:right;color:var(--team-deep);font-variant-numeric:tabular-nums}
+  .ts-dw span small{font-size:12px;margin-left:1px;color:var(--muted)}
+  .ts-dw>div>small{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
   .ts-q{display:flex;flex-direction:column;gap:9px}
   .ts-q>div{display:grid;grid-template-columns:28px 1fr 30px 1fr 28px;align-items:center;gap:6px}
   .ts-q>div.h b{font-family:'Noto Sans KR',sans-serif;font-size:11px;font-weight:800}
@@ -3227,7 +3236,7 @@ function backToOpponentsList() {
 async function loadTeamStats() {
   const sid = window._tsSeason || currentSeasonId;
   const matches = await api(`matches?select=*,grounds(name,location,lat,lng),opponents(name)&status=eq.finished&season_id=eq.${sid}&order=match_date.asc`);
-  const allPlayersData = await api('players?select=id,name,number,photo_url,join_date');
+  const allPlayersData = await api('players?select=id,name,number,photo_url,join_date,status');
   const allStatsData = await api('match_stats?select=*,matches(match_date,result,opponent,opponent_id,season_id)&attended=eq.true');
 
   // 기본 계산
@@ -3389,6 +3398,20 @@ async function loadTeamStats() {
   }).filter(r => r.who.length).sort((a,b)=>b.games-a.games || b.goals-a.goals);
 
   html += tsLeader('참석률 TOP 5', attendanceRank, p=>`${p.rate}<small>%</small>`, p=>`${p.attended}/${p.totalEligible}경기 출석`, '데이터 없음 (입단 3개월 이상자 없음)');
+
+  // 📅 요일별 참여율 (용병 제외): 그날 참석 인원 ÷ 그날 기준 등록 선수 (탈퇴 제외)
+  { const DOW = ['일','월','화','수','목','금','토'], dm = {};
+    const live = allPlayersData.filter(p=>p.status!=='left'), liveIds = new Set(live.map(p=>p.id));
+    const cnt = {}; allStatsData.forEach(st => { if (st.matches?.season_id===sid && liveIds.has(st.player_id)) cnt[st.match_id] = (cnt[st.match_id]||0) + 1; });
+    matches.forEach(m => { if (!m.match_date) return; const d = new Date(m.match_date+'T00:00:00').getDay();
+      const elig = live.filter(p => !p.join_date || p.join_date <= m.match_date).length; if (!elig) return;
+      const o = dm[d] || (dm[d] = { n:0, att:0, elig:0 }); o.n++; o.att += cnt[m.id]||0; o.elig += elig; });
+    const days = [1,2,3,4,5,6,0].filter(d=>dm[d]);
+    if (days.length) {
+      const best = Math.max(...days.map(d=>dm[d].att/dm[d].elig));
+      html += `<section class="ovc"><h3 class="ovc-h"><span>요일별 참여율</span><span class="ovc-pill">용병 제외</span></h3><div class="ts-dw">${days.map(d=>{ const o = dm[d], r = Math.round(o.att/o.elig*100), avg = (o.att/o.n).toFixed(1).replace(/\.0$/,'');
+        return `<div class="${o.att/o.elig===best?'on':''}"><b>${DOW[d]}</b><i><u style="width:${r}%"></u></i><span>${r}<small>%</small></span><small>${o.n}경기 · 평균 ${avg}명</small></div>`; }).join('')}</div></section>`;
+    } }
   html += tsLeader('승리요정 TOP 5', luckyRank, p=>`${p.winRate}<small>%</small>`, p=>`출전 ${p.attended}경기 ${p.winsWhenPlayed}승`, '데이터 없음 (3경기 이상 참석자 없음)');
   html += `<div id="ts-power"><section class="ovc"><h3 class="ovc-h"><span>어택 포인트</span></h3><div class="ovc-empty">계산 중...</div></section></div>`;   // 승리요정 아래
   const oppM = name => matches.find(x=>x.opponent===name || x.opponents?.name===name);
