@@ -2923,7 +2923,7 @@ async function defCardHtml(sid){
     api(`matches?select=id&status=eq.finished&season_id=eq.${sid}`).catch(()=>[]),
     api('players?select=id,name,number,photo_url').catch(()=>[]),
     ratingCtxLoad().catch(()=>null)]);
-  const head = `<h3 class="ovc-h"><span>수비 지표</span><span class="ovc-tg"><button class="on" onclick="tsBack('clean',this)">무실점</button><button onclick="tsBack('low',this)">최소 실점</button><button onclick="tsBack('combo',this)">조합</button></span></h3>`;
+  const head = `<h3 class="ovc-h"><span>수비 지표</span><span class="ovc-tg"><button class="on" onclick="tsBack('clean',this)">무실점</button><button onclick="tsBack('low',this)">최소 실점</button></span></h3>`;
   if (!RX) return `<section class="ovc">${head}<div class="ovc-empty">기록을 불러오지 못했어요</div></section>`;
   const pOf = id => (players||[]).find(p=>p.id===id);
   const pOfG = id => pOf(id) || (RX.guests && RX.guests[id]!=null ? { id, name: RX.guests[id]+'(용병)', guest:true } : null);   // 조합에는 용병도 표시
@@ -2962,7 +2962,7 @@ async function defCardHtml(sid){
   const pane = (k, L, empty) => `<div class="ts-bp" data-k="${k}"${k==='clean'?'':' hidden'}>${!L.length ? `<div class="ovc-empty">${empty}</div>`
     : k==='combo' ? L.map((o,i)=>rowB(o,i,k)).join('') + moreB(L,'조합')
     : fmBody(L.map(o=>({ ...o.ps[0], _o:o })), q=>valOfK[k](q._o), '명', k==='low' ? q=>q._o.adj : q=>q._o.clean, subOfK[k] ? q=>subOfK[k](q._o) : null)}${k==='low'?'<p class="ts-flnote">쿼터당 실점 · 6쿼터 이상 · 출전량 반영 순위</p>':''}${k==='clean'?'<p class="ts-flnote">GK·수비 자리 무실점 쿼터 · 교체는 0.5</p>':''}</div>`;
-  return `<section class="ovc">${head}${pane('clean', cleanL, 'GK·수비 자리 무실점 쿼터 기록이 아직 없어요')}${pane('low', lowL, '수비 자리로 6쿼터 이상 뛴 선수가 아직 없어요')}${pane('combo', comboL, '무실점 쿼터를 만든 수비 조합이 아직 없어요')}</section>`;
+  return `<section class="ovc">${head}${pane('clean', cleanL, 'GK·수비 자리 무실점 쿼터 기록이 아직 없어요')}${pane('low', lowL, '수비 자리로 6쿼터 이상 뛴 선수가 아직 없어요')}</section>`;
 }
 function renderStatOverview() {
   window._currentStatTab = 'overview';
