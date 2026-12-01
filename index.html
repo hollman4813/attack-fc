@@ -3929,6 +3929,8 @@ function admSecretTap(){
   if(_admTaps === 1) window._aboutT = setTimeout(()=>{ if(_admTaps===1) aboutOpen(); }, 380);   // 한 번 탭: 팀 소개
 }
 // ── About ATTACK FC (엠블럼 탭) ──
+// 'ATTACK?' 섹션 본문 (비워두면 제목만 표시)
+const ABOUT_TEXT = '';
 // 히스토리·유니폼: 항목 추가는 여기 배열만 고치면 됨 (sample:true 는 샘플 표시)
 const ABOUT_HISTORY = [
   { y:'2006', t:'ATTACK FC 창단', d:'안산에서 첫 킥오프' },
@@ -3987,10 +3989,7 @@ async function aboutOpen(){
       <div class="ab-since">SINCE 2006</div>
       <div class="ab-nums"><div><b>${yrs}<small>년</small></b><span>함께한 시간</span></div><div><b>${live.length}<small>명</small></b><span>등록 선수</span></div><div><b>${live.filter(p=>p.status==='active').length}<small>명</small></b><span>활동 중</span></div></div>
     </header>
-    <section class="ab-sec"><h4>ABOUT</h4>
-      <p class="ab-lead">2006년에 시작한 아마추어 축구팀이에요. 이기는 것만큼 <b>공격적으로, 즐겁게</b> 뛰는 걸 중요하게 생각해요.</p>
-      <p class="ab-lead">출석, 라인업, 경기 기록, 평점까지 이 앱으로 함께 관리해요.</p>
-    </section>
+    <section class="ab-sec"><h4>ATTACK?</h4>${ABOUT_TEXT ? `<p class="ab-lead">${ABOUT_TEXT}</p>` : ''}</section>
     <section class="ab-sec"><h4>HISTORY</h4><ol class="ab-tl">${ABOUT_HISTORY.map(h=>`<li class="${h.sample?'smp':''}"><em>${h.y}</em><div><b>${luEsc(h.t)}</b>${h.d?`<span>${luEsc(h.d)}</span>`:''}</div></li>`).join('')}</ol></section>
     <section class="ab-sec"><h4>유니폼 변천사</h4><div class="ab-kits">${ABOUT_KITS.map(k=>`<figure class="${k.sample?'smp':''}" ${k.img?`onclick="kitView(${ABOUT_KITS.indexOf(k)})"`:''}><div class="ab-kimg">${k.img?`<img src="${k.img}" alt="${luEsc(k.n)}" loading="lazy">`:kitSvg(k)}${k.now?'<i class="ab-now">NOW</i>':''}</div><figcaption><em>${k.y}</em><b>${luEsc(k.n)}</b></figcaption></figure>`).join('')}</div></section>
     ${staff.length ? `<section class="ab-sec"><h4>운영진 <small>2026 시즌</small></h4><div class="ab-staff">${staff.map(p=>`<div>${svAv(p)}<span><b>${luEsc(p.name)}</b></span><em>${luEsc(p.nickname)}</em></div>`).join('')}</div></section>` : ''}
