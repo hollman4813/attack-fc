@@ -1609,12 +1609,12 @@
       <div id="teamstats-content" style="display:none;padding:0 12px 16px"></div>
     </div>
 
-    <footer class="ov-copy">© Copyright 2026 ATTACK FC<small>made by redstone</small></footer>
+    <footer class="ov-copy">© Copyright 2026 ATTACK FC<small>Developed by redstone</small></footer>
   </div>
   <!-- 경기 상세 페이지 -->
   <div class="section" id="match-detail">
     <div id="match-detail-content"></div>
-    <footer class="ov-copy">© Copyright 2026 ATTACK FC<small>made by redstone</small></footer>
+    <footer class="ov-copy">© Copyright 2026 ATTACK FC<small>Developed by redstone</small></footer>
   </div>
 
 
@@ -2260,7 +2260,7 @@
   <!-- 선수 상세 페이지 -->
   <div class="section" id="player-detail">
     <div id="player-detail-content"></div>
-    <footer class="ov-copy">© Copyright 2026 ATTACK FC<small>made by redstone</small></footer>
+    <footer class="ov-copy">© Copyright 2026 ATTACK FC<small>Developed by redstone</small></footer>
   </div>
 
 </main>
@@ -2749,7 +2749,7 @@ function ovDots(){
   }
   requestAnimationFrame(draw);
 }
-const COPY_HTML = '<footer class="ov-copy">© Copyright 2026 ATTACK FC<small>made by redstone</small></footer>';
+const COPY_HTML = '<footer class="ov-copy">© Copyright 2026 ATTACK FC<small>Developed by redstone</small></footer>';
 function ovCountdown(){
   const u = window._nextMatch, dd = document.getElementById('nm-dd'); if(!u || !dd) return;
   const day = String(u.match_date).slice(0,10);
@@ -4006,7 +4006,7 @@ async function aboutOpen(){
       <p class="ab-note">선수 출신(엘리트·프로)이 아닌 아마추어를 위한 팀이에요.</p>
       ${typeof authSession!=='undefined' && authSession ? '' : `<button class="ab-cta" onclick="aboutClose();gateRender()">카카오로 가입 요청하기</button>`}
     </section>
-    <div class="ab-foot">© Copyright 2026 ATTACK FC<small>made by redstone</small></div>
+    <div class="ab-foot">© Copyright 2026 ATTACK FC<small>Developed by redstone</small></div>
   </div>`;
   requestAnimationFrame(()=>ov.classList.add('on'));
 }
