@@ -2664,7 +2664,7 @@ async function pfLoad(){
         const add = (p, w) => { if (p==null || !P[p]) return; ((qs[p] = qs[p] || {})[mi] = qs[p][mi] || []).push({ w, them }); };
         if (sl.s && sl.s!==sl.p) { add(sl.p,.5); add(sl.s,.5); } else add(sl.p,1); }); } });
   const prev = window._pf || {};
-  window._pf = { P, M, st, rt, qs, n: 10, side: prev.side || 'atk', cat: prev.cat || {} };
+  window._pf = { P, M, st, rt, qs, n: 5, side: prev.side || 'atk', cat: prev.cat || {} };
   pfCompute();
 }
 function pfCompute(){
