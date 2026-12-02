@@ -2628,13 +2628,13 @@ function ovOppColor(n){ let h=0; for(const c of String(n||'')) h=(h*31+c.charCod
 function ovOppName(m){ return m.opponents?.name || m.opponent || ''; }
 // ── 개인 폼: 진행 중인 연속 기록 TOP 5 (공격/수비 → 기록 칩) ──
 const PF_CATS = {
-  atk: [ { k:'ap', t:'연속 공격P', u:'경기', note:'공격 포인트를 기록한 경기가 연속으로 이어진 수 · 나온 경기 기준' },
-         { k:'g', t:'연속 득점', u:'경기', note:'골을 넣은 경기가 연속으로 이어진 수 · 나온 경기 기준' },
-         { k:'a', t:'연속 도움', u:'경기', note:'도움을 기록한 경기가 연속으로 이어진 수 · 나온 경기 기준' },
-         { k:'rt', t:'평점 폼', u:'', note:'최근 3경기 평균 평점 · 3경기 이상 평점이 있는 선수' } ],
-  def: [ { k:'cq', t:'연속 무실점', u:'쿼터', note:'GK·수비 자리로 뛴 쿼터 중 실점 없이 이어진 수 · 교체 쿼터는 0.5' },
-         { k:'ga', t:'실점 억제', u:'', note:'수비 자리로 뛴 최근 3경기 쿼터당 실점 · 4쿼터 이상' },
-         { k:'cm', t:'무실점 경기', u:'경기', note:'수비 자리로 뛴 경기 중 무실점 경기가 연속으로 이어진 수' } ] };
+  atk: [ { k:'ap', t:'연속 공격P', u:'경기', note:'팀 경기 기준 연속 · 빠진 경기가 있으면 끊겨요' },
+         { k:'g', t:'연속 득점', u:'경기', note:'팀 경기 기준 연속 · 빠진 경기가 있으면 끊겨요' },
+         { k:'a', t:'연속 도움', u:'경기', note:'팀 경기 기준 연속 · 빠진 경기가 있으면 끊겨요' },
+         { k:'rt', t:'평점 폼', u:'', note:'팀 최근 3경기 평균 평점 · 3경기 모두 나온 선수' } ],
+  def: [ { k:'cq', t:'연속 무실점', u:'쿼터', note:'GK·수비 자리 무실점 쿼터 연속 · 수비로 안 뛴 경기가 있으면 끊겨요' },
+         { k:'ga', t:'실점 억제', u:'', note:'팀 최근 3경기에서 수비 자리로 뛴 쿼터당 실점 · 4쿼터 이상' },
+         { k:'cm', t:'무실점 경기', u:'경기', note:'팀 경기 기준 연속 무실점 · 수비로 안 뛴 경기가 있으면 끊겨요' } ] };
 async function pfLoad(){
   const sid = currentSeasonId;
   const [matches, stats, votes, players, RX] = await Promise.all([
@@ -2650,14 +2650,18 @@ async function pfLoad(){
   const tail = (arr, ok) => { let n = 0; for (let i=arr.length-1; i>=0 && ok(arr[i]); i--) n++; return n; };
   const dots5 = (arr, ok) => { const L = arr.slice(-5).map(x=>ok(x)?1:0); while (L.length<5) L.unshift(-1); return L; };
   const out = { ap:[], g:[], a:[], rt:[], cq:[], ga:[], cm:[] };
-  Object.entries(seq).forEach(([pid, arr]) => { pid = +pid; arr.sort((x,y)=>mIdx[x.match_id]-mIdx[y.match_id]);
+  // 팀 경기 순서대로 본다: 빠진 경기가 있으면 연속이 끊김 (가끔 나오는 선수가 끼지 않도록)
+  const tailT = (L, ok) => { let n = 0; for (let i=L.length-1; i>=0 && L[i]!=null && ok(L[i]); i--) n++; return n; };
+  const dotsT = (L, ok) => L.slice(-5).map(x => x==null ? -1 : ok(x) ? 1 : 0);
+  Object.entries(seq).forEach(([pid, arr]) => { pid = +pid; const byMi = {}; arr.forEach(x=>byMi[mIdx[x.match_id]] = x); const L = M.map((m,i)=>byMi[i] ?? null);
     [['ap', x=>(x.goals||0)+(x.assists||0)>0], ['g', x=>(x.goals||0)>0], ['a', x=>(x.assists||0)>0]].forEach(([k,ok]) => {
-      const n = tail(arr, ok); if (n>=2) out[k].push({ pid, v:n, dots:dots5(arr, ok) }); }); });
+      const n = tailT(L, ok); if (n>=2) out[k].push({ pid, v:n, dots:dotsT(L, ok) }); }); });
   // 평점 폼: 최근 3경기 평균
   const stOf = {}; (stats||[]).forEach(st=>{ stOf[st.match_id+'_'+st.player_id] = st; });
   const rts = {}; (votes||[]).forEach(v => { if (v.matches?.season_id!==sid || mIdx[v.match_id]==null || !P[v.player_id]) return;
     (rts[v.player_id] = rts[v.player_id] || []).push({ i:mIdx[v.match_id], r:ratingFor(v, stOf[v.match_id+'_'+v.player_id]||{}, v.player_id, P[v.player_id].position) }); });
-  Object.entries(rts).forEach(([pid, L]) => { if (L.length<3) return; L.sort((x,y)=>x.i-y.i); const l3 = L.slice(-3); out.rt.push({ pid:+pid, v:Math.round(l3.reduce((s,x)=>s+x.r,0)/3*10)/10 }); });
+  const last3 = new Set([M.length-1, M.length-2, M.length-3]);   // 팀 최근 3경기
+  Object.entries(rts).forEach(([pid, L]) => { const l3 = L.filter(x=>last3.has(x.i)); if (l3.length<3) return; out.rt.push({ pid:+pid, v:Math.round(l3.reduce((s,x)=>s+x.r,0)/3*10)/10 }); });
   // 수비: 쿼터별 GK·수비 자리 (교체는 반 쿼터)
   if (RX) { const qs = {};
     M.forEach((m, mi) => { const rec = RX.recs[m.id], plan = RX.plans[m.id]; if (!rec || !plan) return;
@@ -2666,12 +2670,15 @@ async function pfLoad(){
           const add = (p, w) => { if (p==null || !P[p]) return; (qs[p] = qs[p] || []).push({ mi, w, them }); };
           if (sl.s && sl.s!==sl.p) { add(sl.p,.5); add(sl.s,.5); } else add(sl.p,1); }); } });
     Object.entries(qs).forEach(([pid, L]) => { pid = +pid;
-      let n = 0; for (let i=L.length-1; i>=0 && L[i].them===0; i--) n += L[i].w;
+      // 수비 자리로 안 뛴 경기가 끼면 끊김: 마지막 팀 경기부터 경기 단위로 거슬러 올라감
+      let n = 0;
+      for (let mi=M.length-1; mi>=0; mi--) { const inM = L.filter(x=>x.mi===mi); if (!inM.length) break; let stop = false;
+        for (let j=inM.length-1; j>=0; j--) { if (inM[j].them===0) n += inM[j].w; else { stop = true; break; } } if (stop) break; }
       if (n>=2) out.cq.push({ pid, v:n, dots:dots5(L, x=>x.them===0) });
-      const ms = [...new Set(L.map(x=>x.mi))], last3 = ms.slice(-3), inL = L.filter(x=>last3.includes(x.mi)), w = inL.reduce((s,x)=>s+x.w,0);
+      const ms = [...new Set(L.map(x=>x.mi))], inL = L.filter(x=>last3.has(x.mi)), w = inL.reduce((s,x)=>s+x.w,0);
       if (w>=4) out.ga.push({ pid, v:Math.round(inL.reduce((s,x)=>s+x.them*x.w,0)/w*100)/100 });
-      const mOk = ms.map(mi => { const m = M[mi]; return (m.opponent_score ?? m.goals_conceded ?? 1) === 0; });
-      const cm = tail(mOk, x=>x); if (cm>=2) out.cm.push({ pid, v:cm, dots:dots5(mOk, x=>x) }); }); }
+      const msSet = new Set(ms), mOk = M.map((m,mi) => msSet.has(mi) ? ((m.opponent_score ?? m.goals_conceded ?? 1) === 0) : null);
+      const cm = tailT(mOk, x=>x); if (cm>=2) out.cm.push({ pid, v:cm, dots:dotsT(mOk, x=>x) }); }); }
   ['ap','g','a','cq','cm'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
   out.rt.sort((x,y)=>y.v-x.v); out.ga.sort((x,y)=>x.v-y.v);
   window._pf = { P, out, side: (window._pf && window._pf.side) || 'atk', cat: (window._pf && window._pf.cat) || {} };
