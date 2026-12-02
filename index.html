@@ -2713,7 +2713,7 @@ function pfCompute(){
   const M0 = mi => { const m = M[mi]; return (m.opponent_score ?? m.goals_conceded ?? 1) === 0; };
   Object.entries(S.qs).forEach(([pid, by]) => { pid = +pid; const ms = W.filter(mi=>by[mi]);
     if (ms.length) { const all = ms.flatMap(mi=>by[mi]), w = all.reduce((t,x)=>t+x.w,0), clean = all.filter(x=>x.them===0).reduce((t,x)=>t+x.w,0);
-      if (clean > 0) out.cr.push({ pid, v:clean/w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
+      if (clean > 0) out.cr.push({ pid, v:clean/w, w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
     }
     // 연속 무실점 (진행 중): 최근 경기부터 거꾸로, 수비로 안 뛴 경기가 있으면 끊김
     { let n = 0, stop = false;
@@ -2721,6 +2721,7 @@ function pfCompute(){
       if (n >= 2) out.cs.push({ pid, v:n, val:`${pfQ(n)}<small>쿼터</small>`, dots:dotsW(mi=>by[mi], mi=>by[mi].every(x=>x.them===0)) }); }
   });
   ['gm','am','gc','ac','rk7','cr','cs','att','rup'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
+  out.cr.sort((x,y)=>y.v-x.v || y.w-x.w);   // 비율이 같으면 많이 뛴 선수 먼저
   S.out = out;
   const any = Object.values(out).some(L=>L.length);
   document.getElementById('ov-pf-card').style.display = any ? '' : 'none';
