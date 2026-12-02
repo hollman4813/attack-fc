@@ -2645,7 +2645,7 @@ const PF_CATS = {
          { k:'rk7', t:'평점 7+', note:'최근 5경기 중 평점 7.0 이상인 경기 · 같으면 최저 평점 순' } ],
   def: [ { k:'cr', t:'무실점 비율', note:'최근 5경기 GK·수비 자리 쿼터 중 무실점 비율 · 6쿼터 이상' },
          { k:'cs', t:'연속 무실점', note:'지금 이어지는 수비 자리 무실점 쿼터 · 최근 5경기 안' } ],
-  mo:  [ { k:'att', t:'연속 출석', note:'최근 5경기 중 지금까지 빠짐없이 이어진 출석' },
+  mo:  [ { k:'att', t:'연속 출석', note:'지금 이어지는 연속 출석 · 빠진 경기가 있으면 끊김' },
          { k:'rup', t:'평점 상승', note:'최근 5경기에서 직전 경기보다 평점이 오른 경기가 연속으로 이어진 수' },
          { k:'aup', t:'어택P 상승', note:'최근 5경기 동안 오른 어택P와 순위' } ] };
 const PF_N = 5;
@@ -2693,7 +2693,7 @@ function pfCompute(){
       if (n >= 2) out.apc.push({ pid, v:n, val:`${n}<small>경기</small>`, dots:dotsW(mi=>by[mi], mi=>ap(by[mi])) }); }
     // 연속 출석 (입단 전 경기는 제외)
     const jd = S.P[pid].join_date, elig = M.map((m,mi)=>mi).filter(mi=>!jd || M[mi].match_date >= jd);
-    let att = 0; for (let k=elig.length-1; k>=0 && elig[k]>=W[0] && by[elig[k]]; k--) att++;   // 최근 5경기 안에서만
+    let att = 0; for (let k=elig.length-1; k>=0 && by[elig[k]]; k--) att++;   // 지금 이어지는 연속 출석 (최근 경기부터, 빠지면 끊김)
     const rate = elig.length ? Math.round(elig.filter(mi=>by[mi]).length/elig.length*100) : 0;
     if (att >= 2) out.att.push({ pid, v:att, val:`${att}<small>경기</small>`, sub:`시즌 출석률 ${rate}%`, dots:dotsW(mi=>true, mi=>!!by[mi]) }); });
   // 평점 꾸준함 / 평점 상승
