@@ -338,6 +338,24 @@
   .ovc-h>span:first-child{display:flex;align-items:center;gap:8px}
   .ovc-pill{flex:none;background:#eef2f8;color:var(--team-deep);font-size:12px;font-weight:700;border-radius:16px;padding:6px 12px;cursor:pointer;text-decoration:none;font-family:'Noto Sans KR',sans-serif}
   .ovc-tg{display:flex;background:#eef2f8;border-radius:10px;padding:3px}
+  /* 개인 폼 */
+  .pf-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+  .pf-chips button{border:0;font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:#f1f4f8;color:#7a8699;cursor:pointer}
+  .pf-chips.atk button.on{background:#fff1e3;color:#d35400;box-shadow:inset 0 0 0 1.5px #f5b27a}
+  .pf-chips.def button.on{background:#e8f5e9;color:#2e7d32;box-shadow:inset 0 0 0 1.5px #9ccc9f}
+  .pf-r{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}
+  .pf-r+.pf-r{border-top:1px solid #eef1f5}
+  .pf-rk{width:16px;flex:none;text-align:center;font-family:'Teko','Noto Sans KR',sans-serif;font-size:20px;font-weight:600;line-height:1;padding-top:3px;color:#a7b1c0}
+  .pf-rk.f{color:#c99700}
+  .pf-r .sv-av{width:30px;height:30px;font-size:12px}
+  .pf-nm{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-dots{display:flex;gap:3px;flex:none}
+  .pf-dots i{width:7px;height:7px;border-radius:2px;background:#e6ebf2}
+  .pf-dots i.x{background:transparent;box-shadow:inset 0 0 0 1px #eef1f5}
+  .pf-dots.atk i.on{background:#ef6c00}.pf-dots.def i.on{background:#2e7d32}
+  .pf-v{min-width:52px;text-align:right;font-family:'Teko','Noto Sans KR',sans-serif;font-size:25px;font-weight:600;line-height:.9;padding-top:3px;color:var(--team-deep);font-variant-numeric:tabular-nums}
+  .pf-v small{font-family:'Noto Sans KR',sans-serif;font-size:11px;font-weight:700;color:#7a8699;margin-left:2px}
+  .pf-note{margin:8px 0 0;font-size:11px;color:#7a8699}
   .ovc-tg button{border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:#51607a;padding:5px 10px;border-radius:8px;cursor:pointer}
   .ovc-tg button.on{background:#fff;color:var(--team-deep);box-shadow:0 1px 2px rgba(0,0,0,.08)}
   .ovc-me{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--team-deep);margin-bottom:12px}.ovc-me img{width:20px;height:20px;border-radius:50%}
@@ -1564,6 +1582,10 @@
             <div class="ovc-me"><img src="emblem_v4.png" alt="">ATTACK</div>
             <div id="ov-form"></div>
           </div>
+          <div class="ovc" id="ov-pf-card" style="display:none">
+            <h3 class="ovc-h"><span>개인 폼</span><span class="ovc-tg" id="ov-pf-tg"><button class="on" onclick="pfSide('atk')">공격</button><button onclick="pfSide('def')">수비</button></span></h3>
+            <div id="ov-pf"></div>
+          </div>
           <div class="ovc ovc-flush" id="ov-lu-card" style="display:none">
             <h3 class="ovc-h"><span>지난 경기 라인업</span><a class="ovc-pill" id="ov-lu-go">경기 상세 ›</a></h3>
             <div id="ov-lu"></div>
@@ -2505,6 +2527,7 @@ async function loadOverview() {
     window._ovFin = fin.slice(0,5);
     ovFormTab('prev');
     ovLineup(fin[0]);
+    pfLoad().catch(e=>console.warn('개인 폼:', e));
     ovLeaders(stats);
     ovYoutube();
   }
@@ -2603,6 +2626,72 @@ const OV_SHIELD = '<svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden
 const OV_PAL = ['#5b6b82','#8a4b4b','#3e6f5a','#7a5fa0','#a0762e','#2f6f8f','#8f5a2f','#4f5d9a'];
 function ovOppColor(n){ let h=0; for(const c of String(n||'')) h=(h*31+c.charCodeAt(0))>>>0; return OV_PAL[h%OV_PAL.length]; }
 function ovOppName(m){ return m.opponents?.name || m.opponent || ''; }
+// ── 개인 폼: 진행 중인 연속 기록 TOP 5 (공격/수비 → 기록 칩) ──
+const PF_CATS = {
+  atk: [ { k:'ap', t:'연속 공격P', u:'경기', note:'공격 포인트를 기록한 경기가 연속으로 이어진 수 · 나온 경기 기준' },
+         { k:'g', t:'연속 득점', u:'경기', note:'골을 넣은 경기가 연속으로 이어진 수 · 나온 경기 기준' },
+         { k:'a', t:'연속 도움', u:'경기', note:'도움을 기록한 경기가 연속으로 이어진 수 · 나온 경기 기준' },
+         { k:'rt', t:'평점 폼', u:'', note:'최근 3경기 평균 평점 · 3경기 이상 평점이 있는 선수' } ],
+  def: [ { k:'cq', t:'연속 무실점', u:'쿼터', note:'GK·수비 자리로 뛴 쿼터 중 실점 없이 이어진 수 · 교체 쿼터는 0.5' },
+         { k:'ga', t:'실점 억제', u:'', note:'수비 자리로 뛴 최근 3경기 쿼터당 실점 · 4쿼터 이상' },
+         { k:'cm', t:'무실점 경기', u:'경기', note:'수비 자리로 뛴 경기 중 무실점 경기가 연속으로 이어진 수' } ] };
+async function pfLoad(){
+  const sid = currentSeasonId;
+  const [matches, stats, votes, players, RX] = await Promise.all([
+    api(`matches?select=id,match_date,our_score,opponent_score,goals_conceded,season_id&status=eq.finished&season_id=eq.${sid}&order=match_date.asc`).catch(()=>[]),
+    api('match_stats?select=player_id,match_id,goals,assists,is_mom,attended').catch(()=>[]),
+    api('match_votes?select=*,matches(goals_conceded,our_score,opponent_score,season_id)').catch(()=>[]),
+    api('players?select=id,name,number,photo_url,position,status').catch(()=>[]),
+    ratingCtxLoad().catch(()=>null)]);
+  const M = matches||[], mIdx = {}; M.forEach((m,i)=>mIdx[m.id]=i);
+  const P = {}; (players||[]).filter(p=>p.status!=='left').forEach(p=>P[p.id]=p);
+  const seq = {};   // 선수별 출전 경기 (시간순)
+  (stats||[]).forEach(st => { if (mIdx[st.match_id]==null || !P[st.player_id] || st.attended===false) return; (seq[st.player_id] = seq[st.player_id] || []).push(st); });
+  const tail = (arr, ok) => { let n = 0; for (let i=arr.length-1; i>=0 && ok(arr[i]); i--) n++; return n; };
+  const dots5 = (arr, ok) => { const L = arr.slice(-5).map(x=>ok(x)?1:0); while (L.length<5) L.unshift(-1); return L; };
+  const out = { ap:[], g:[], a:[], rt:[], cq:[], ga:[], cm:[] };
+  Object.entries(seq).forEach(([pid, arr]) => { pid = +pid; arr.sort((x,y)=>mIdx[x.match_id]-mIdx[y.match_id]);
+    [['ap', x=>(x.goals||0)+(x.assists||0)>0], ['g', x=>(x.goals||0)>0], ['a', x=>(x.assists||0)>0]].forEach(([k,ok]) => {
+      const n = tail(arr, ok); if (n>=2) out[k].push({ pid, v:n, dots:dots5(arr, ok) }); }); });
+  // 평점 폼: 최근 3경기 평균
+  const stOf = {}; (stats||[]).forEach(st=>{ stOf[st.match_id+'_'+st.player_id] = st; });
+  const rts = {}; (votes||[]).forEach(v => { if (v.matches?.season_id!==sid || mIdx[v.match_id]==null || !P[v.player_id]) return;
+    (rts[v.player_id] = rts[v.player_id] || []).push({ i:mIdx[v.match_id], r:ratingFor(v, stOf[v.match_id+'_'+v.player_id]||{}, v.player_id, P[v.player_id].position) }); });
+  Object.entries(rts).forEach(([pid, L]) => { if (L.length<3) return; L.sort((x,y)=>x.i-y.i); const l3 = L.slice(-3); out.rt.push({ pid:+pid, v:Math.round(l3.reduce((s,x)=>s+x.r,0)/3*10)/10 }); });
+  // 수비: 쿼터별 GK·수비 자리 (교체는 반 쿼터)
+  if (RX) { const qs = {};
+    M.forEach((m, mi) => { const rec = RX.recs[m.id], plan = RX.plans[m.id]; if (!rec || !plan) return;
+      for (let q=0;q<4;q++){ const e = plan[q], fm = e && LU_FORMATIONS[e.formation]; if (!fm || !rec[q]) continue; const them = luQScore(rec[q]).them;
+        Object.keys(e.slots||{}).forEach(k => { const d = fm.find(x=>x[0]===k), sl = e.slots[k]; if (!d || !sl || !['GK','CB','LB','RB'].includes(d[1])) return;
+          const add = (p, w) => { if (p==null || !P[p]) return; (qs[p] = qs[p] || []).push({ mi, w, them }); };
+          if (sl.s && sl.s!==sl.p) { add(sl.p,.5); add(sl.s,.5); } else add(sl.p,1); }); } });
+    Object.entries(qs).forEach(([pid, L]) => { pid = +pid;
+      let n = 0; for (let i=L.length-1; i>=0 && L[i].them===0; i--) n += L[i].w;
+      if (n>=2) out.cq.push({ pid, v:n, dots:dots5(L, x=>x.them===0) });
+      const ms = [...new Set(L.map(x=>x.mi))], last3 = ms.slice(-3), inL = L.filter(x=>last3.includes(x.mi)), w = inL.reduce((s,x)=>s+x.w,0);
+      if (w>=4) out.ga.push({ pid, v:Math.round(inL.reduce((s,x)=>s+x.them*x.w,0)/w*100)/100 });
+      const mOk = ms.map(mi => { const m = M[mi]; return (m.opponent_score ?? m.goals_conceded ?? 1) === 0; });
+      const cm = tail(mOk, x=>x); if (cm>=2) out.cm.push({ pid, v:cm, dots:dots5(mOk, x=>x) }); }); }
+  ['ap','g','a','cq','cm'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
+  out.rt.sort((x,y)=>y.v-x.v); out.ga.sort((x,y)=>x.v-y.v);
+  window._pf = { P, out, side: (window._pf && window._pf.side) || 'atk', cat: (window._pf && window._pf.cat) || {} };
+  const any = Object.values(out).some(L=>L.length);
+  document.getElementById('ov-pf-card').style.display = any ? '' : 'none';
+  if (any) pfRender();
+}
+function pfSide(k){ if (!window._pf) return; window._pf.side = k; document.querySelectorAll('#ov-pf-tg button').forEach((b,i)=>b.classList.toggle('on', (i===0)===(k==='atk'))); pfRender(); }
+function pfCat(k){ if (!window._pf) return; window._pf.cat[window._pf.side] = k; pfRender(); }
+function pfRender(){
+  const S = window._pf, box = document.getElementById('ov-pf'); if (!S || !box) return;
+  const cats = PF_CATS[S.side], cur = cats.find(c=>c.k===S.cat[S.side]) || cats[0];
+  const L = S.out[cur.k].slice(0,5);
+  let rk = 0, prev = null; const rows = L.map((o,i)=>{ if (o.v!==prev) rk = i+1; prev = o.v; const p = S.P[o.pid];
+    const val = cur.k==='rt' ? `<b class="pf-v" style="color:${formCol(o.v)}">${o.v.toFixed(1)}</b>` : cur.k==='ga' ? `<b class="pf-v" style="color:${o.v<=0.5?'#2e7d32':'var(--team-deep)'}">${o.v.toFixed(2)}</b>` : `<b class="pf-v">${Number.isInteger(o.v)?o.v:o.v.toFixed(1)}<small>${cur.u}</small></b>`;
+    const dots = o.dots ? `<span class="pf-dots ${S.side}">${o.dots.map(d=>`<i class="${d===1?'on':d===-1?'x':''}"></i>`).join('')}</span>` : '';
+    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}</span>${dots}${val}</div>`; }).join('');
+  box.innerHTML = `<div class="pf-chips ${S.side}">${cats.map(c=>`<button class="${c===cur?'on':''}" onclick="pfCat('${c.k}')">${c.t}</button>`).join('')}</div>`
+    + (rows || '<div class="ovc-empty">지금 2경기(쿼터) 이상 이어지는 기록이 없어요</div>') + `<p class="pf-note">${cur.note}</p>`;
+}
 async function ovFormTab(k){
   const card = document.getElementById('ov-form-card'), box = document.getElementById('ov-form'); if(!box) return;
   document.querySelectorAll('#ov-form-tg button').forEach((b,i)=>b.classList.toggle('on', (i===0)===(k==='prev')));
