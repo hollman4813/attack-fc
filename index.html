@@ -2635,8 +2635,7 @@ function ovOppName(m){ return m.opponents?.name || m.opponent || ''; }
 // ── 개인 폼: 진행 중인 연속 기록 TOP 5 (공격/수비 → 기록 칩) ──
 // 최근 N경기(팀 경기 기준) 폼. 빠진 경기는 0으로 치지 않고 '불참' 칸으로 표시
 const PF_CATS = {
-  atk: [ { k:'ap', t:'공격P', u:'개', note:'공격 포인트 합계' },
-         { k:'g', t:'득점', u:'골', note:'골 합계' },
+  atk: [ { k:'g', t:'득점', u:'골', note:'골 합계' },
          { k:'a', t:'도움', u:'개', note:'도움 합계' },
          { k:'rt', t:'평점', u:'', note:'평균 평점 · 3경기 이상' } ],
   def: [ { k:'cq', t:'무실점 쿼터', u:'쿼터', note:'GK·수비 자리 무실점 쿼터 · 교체 0.5' },
