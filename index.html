@@ -2641,9 +2641,10 @@ function ovOppName(m){ return m.opponents?.name || m.opponent || ''; }
 const PF_CATS = {
   atk: [ { k:'gm', t:'득점 경기', note:'최근 5경기 중 골을 넣은 경기 · 3경기 이상 출전' },
          { k:'apm', t:'공격P 경기', note:'최근 5경기 중 골·도움을 기록한 경기 · 3경기 이상 출전' },
+         { k:'apc', t:'연속 공격P', note:'지금 이어지는 연속 공격P · 최근 5경기 안' },
          { k:'rk7', t:'평점 7+', note:'최근 5경기 중 평점 7.0 이상인 경기 · 같으면 최저 평점 순' } ],
   def: [ { k:'cr', t:'무실점 비율', note:'최근 5경기 GK·수비 자리 쿼터 중 무실점 비율 · 6쿼터 이상' },
-         { k:'cm', t:'무실점 경기', note:'최근 5경기 중 수비 자리로 뛴 무실점 경기' } ],
+         { k:'cs', t:'연속 무실점', note:'지금 이어지는 수비 자리 무실점 쿼터 · 최근 5경기 안' } ],
   mo:  [ { k:'att', t:'연속 출석', note:'최근 5경기 중 지금까지 빠짐없이 이어진 출석' },
          { k:'rup', t:'평점 상승', note:'최근 5경기에서 직전 경기보다 평점이 오른 경기가 연속으로 이어진 수' },
          { k:'aup', t:'어택P 상승', note:'최근 5경기 동안 오른 어택P와 순위' } ] };
@@ -2676,7 +2677,7 @@ async function pfLoad(){
 const pfQ = v => Number.isInteger(v) ? v : v.toFixed(1);
 function pfCompute(){
   const S = window._pf, M = S.M, N = Math.min(PF_N, M.length), W = []; for (let mi=M.length-N; mi<M.length; mi++) W.push(mi);
-  const out = { gm:[], apm:[], rk7:[], cr:[], cm:[], att:[], rup:[], aup:S.aup||[] };
+  const out = { gm:[], apm:[], apc:[], rk7:[], cr:[], cs:[], att:[], rup:[], aup:S.aup||[] };
   const minApps = Math.ceil(N/2);
   const dotsW = (has, ok) => W.map(mi => !has(mi) ? -1 : ok(mi) ? 1 : 0);
   // 공격
@@ -2687,6 +2688,9 @@ function pfCompute(){
       if (g) out.gm.push({ pid, v:g, val:`${g}<small>/${apps.length}</small>`, sub:`${apps.length}경기 출전`, dots:dotsW(mi=>by[mi], mi=>(by[mi].goals||0)>0) });
       if (a) out.apm.push({ pid, v:a, val:`${a}<small>/${apps.length}</small>`, sub:`${apps.length}경기 출전`, dots:dotsW(mi=>by[mi], mi=>ap(by[mi])) });
     }
+    // 연속 공격P (진행 중): 최근 경기부터 거꾸로, 최근 5경기 안에서
+    { let n = 0; for (let k=W.length-1; k>=0 && by[W[k]] && ap(by[W[k]]); k--) n++;
+      if (n >= 2) out.apc.push({ pid, v:n, val:`${n}<small>경기</small>`, dots:dotsW(mi=>by[mi], mi=>ap(by[mi])) }); }
     // 연속 출석 (입단 전 경기는 제외)
     const jd = S.P[pid].join_date, elig = M.map((m,mi)=>mi).filter(mi=>!jd || M[mi].match_date >= jd);
     let att = 0; for (let k=elig.length-1; k>=0 && elig[k]>=W[0] && by[elig[k]]; k--) att++;   // 최근 5경기 안에서만
@@ -2706,9 +2710,13 @@ function pfCompute(){
   Object.entries(S.qs).forEach(([pid, by]) => { pid = +pid; const ms = W.filter(mi=>by[mi]);
     if (ms.length) { const all = ms.flatMap(mi=>by[mi]), w = all.reduce((t,x)=>t+x.w,0), clean = all.filter(x=>x.them===0).reduce((t,x)=>t+x.w,0);
       if (w >= 6 && clean > 0) out.cr.push({ pid, v:clean/w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
-      const cm = ms.filter(M0).length; if (cm) out.cm.push({ pid, v:cm, val:`${cm}<small>/${ms.length}</small>`, sub:`수비로 ${ms.length}경기`, dots:dotsW(mi=>by[mi], M0) }); }
+    }
+    // 연속 무실점 (진행 중): 최근 경기부터 거꾸로, 수비로 안 뛴 경기가 있으면 끊김
+    { let n = 0, stop = false;
+      for (let k=W.length-1; k>=0 && !stop; k--) { const L = by[W[k]]; if (!L) break; for (let j=L.length-1; j>=0; j--) { if (L[j].them===0) n += L[j].w; else { stop = true; break; } } }
+      if (n >= 2) out.cs.push({ pid, v:n, val:`${pfQ(n)}<small>쿼터</small>`, dots:dotsW(mi=>by[mi], mi=>by[mi].every(x=>x.them===0)) }); }
   });
-  ['gm','apm','rk7','cr','cm','att','rup'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
+  ['gm','apm','apc','rk7','cr','cs','att','rup'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
   S.out = out;
   const any = Object.values(out).some(L=>L.length);
   document.getElementById('ov-pf-card').style.display = any ? '' : 'none';
