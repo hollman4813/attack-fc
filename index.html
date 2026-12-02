@@ -2647,7 +2647,7 @@ const PF_CATS = {
          { k:'gc', t:'연속 득점', note:'지금 이어지는 연속 득점 경기 · 최근 5경기 안' },
          { k:'ac', t:'연속 도움', note:'지금 이어지는 연속 도움 경기 · 최근 5경기 안' },
          { k:'rk7', t:'평점 7+', note:'최근 5경기 중 평점 7.0 이상인 경기 · 같으면 최저 평점 순' } ],
-  def: [ { k:'cr', t:'무실점 비율', note:'최근 5경기 GK·수비 자리 쿼터 중 무실점 비율 · 6쿼터 이상' },
+  def: [ { k:'cr', t:'무실점 비율', note:'최근 5경기 GK·수비 자리 쿼터 중 무실점 비율' },
          { k:'cs', t:'연속 무실점', note:'지금 이어지는 수비 자리 무실점 쿼터 · 최근 5경기 안' } ],
   mo:  [ { k:'att', t:'연속 출석', note:'지금 이어지는 연속 출석 · 빠진 경기가 있으면 끊김' },
          { k:'rup', t:'평점 상승', note:'최근 5경기에서 직전 경기보다 평점이 오른 경기가 연속으로 이어진 수' },
@@ -2713,7 +2713,7 @@ function pfCompute(){
   const M0 = mi => { const m = M[mi]; return (m.opponent_score ?? m.goals_conceded ?? 1) === 0; };
   Object.entries(S.qs).forEach(([pid, by]) => { pid = +pid; const ms = W.filter(mi=>by[mi]);
     if (ms.length) { const all = ms.flatMap(mi=>by[mi]), w = all.reduce((t,x)=>t+x.w,0), clean = all.filter(x=>x.them===0).reduce((t,x)=>t+x.w,0);
-      if (w >= 6 && clean > 0) out.cr.push({ pid, v:clean/w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
+      if (clean > 0) out.cr.push({ pid, v:clean/w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
     }
     // 연속 무실점 (진행 중): 최근 경기부터 거꾸로, 수비로 안 뛴 경기가 있으면 끊김
     { let n = 0, stop = false;
