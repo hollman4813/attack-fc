@@ -2664,7 +2664,7 @@ async function pfLoad(){
         const add = (p, w) => { if (p==null || !P[p]) return; ((qs[p] = qs[p] || {})[mi] = qs[p][mi] || []).push({ w, them }); };
         if (sl.s && sl.s!==sl.p) { add(sl.p,.5); add(sl.s,.5); } else add(sl.p,1); }); } });
   const prev = window._pf || {};
-  window._pf = { P, M, st, rt, qs, n: prev.n || 5, side: prev.side || 'atk', cat: prev.cat || {} };
+  window._pf = { P, M, st, rt, qs, n: 10, side: prev.side || 'atk', cat: prev.cat || {} };
   pfCompute();
 }
 function pfCompute(){
@@ -2701,7 +2701,7 @@ function pfRender(){
     return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}${o.sub?`<small>${o.sub}</small>`:''}</span>${dots}${val}</div>`; }).join('');
   box.innerHTML = `<div class="pf-chips ${S.side}">${cats.map(c=>`<button class="${c===cur?'on':''}" onclick="pfCat('${c.k}')">${c.t}</button>`).join('')}</div>`
     + (rows || '<div class="ovc-empty">해당 기록이 없어요</div>')
-    + `<div class="pf-foot"><p class="pf-note">최근 ${Math.min(S.n,S.M.length)}경기 ${cur.note}</p><span class="pf-n">${[5,10].map(n=>`<button class="${S.n===n?'on':''}" onclick="pfN(${n})">${n}경기</button>`).join('')}</span></div>`;
+    + `<div class="pf-foot"><p class="pf-note">최근 ${Math.min(S.n,S.M.length)}경기 ${cur.note}</p></div>`;
 }
 async function ovFormTab(k){
   const card = document.getElementById('ov-form-card'), box = document.getElementById('ov-form'); if(!box) return;
