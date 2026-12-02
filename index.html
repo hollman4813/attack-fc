@@ -4516,10 +4516,11 @@ function rcMom(D){
   const total = D.votes.find(v=>v.total_participants>0)?.total_participants || 0;
   const sorted = D.votes.filter(v=>v.vote_count>0).sort((a,b)=>b.vote_count-a.vote_count);
   if (!sorted.length) { ctx.fillStyle='#9aa3ad'; ctx.font=`700 34px ${RC_F}`; ctx.textAlign='center'; ctx.fillText('투표 결과가 없어요', RC_W/2, P.y+P.h/2); return cv; }
-  // 득표수가 같은 선수는 한 줄로 묶음 (5위 안에 드는 묶음까지)
+  // 득표수가 같은 선수는 한 줄로 묶음
   const groups = []; let idx = 0;
   sorted.forEach(v=>{ const g = groups[groups.length-1]; if (g && g.votes===v.vote_count) g.list.push(v); else groups.push({votes:v.vote_count, rank:idx+1, list:[v]}); idx++; });
-  const rows = groups.filter(g=>g.rank<=5);
+  // 동률이 있어도 1~5위 다섯 칸을 채움 (득표수 기준 순위: 1,2,3,3,3 → 다음은 4위)
+  const rows = groups.slice(0,5); rows.forEach((g,i)=>g.rank = i+1);
   const rowH = (P.h - 40) / 5;
   rows.forEach((G,i)=>{
     const y = P.y + 20 + i*rowH, cy = y + rowH/2, top = G.rank===1, multi = G.list.length > 1;
