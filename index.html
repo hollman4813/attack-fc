@@ -2729,8 +2729,8 @@ async function pfAup(){
   const rkOf = L => { const m = {}; (L||[]).forEach((p,i)=>{ m[p.id ?? p.pl?.id] = { r:i+1, v:p.power||0 }; }); return m; };
   const A = rkOf(now), B = rkOf(before);
   S.aup = Object.entries(A).filter(([pid])=>S.P[pid]).map(([pid,a]) => { const b = B[pid] || { r:null, v:0 }, gain = Math.round(a.v - b.v);
-    return { pid:+pid, v:gain, val:`+${gain}<small>P</small>`, sub: b.r ? `순위 ${b.r}위 → ${a.r}위` : `순위 ${a.r}위 (새로 진입)`, up: b.r ? b.r - a.r : null }; })
-    .filter(o=>o.v>0).sort((x,y)=>y.v-x.v);
+    return { pid:+pid, v:gain, val:`+${gain}<small>P</small>`, sub: `순위 ${b.r}위 → ${a.r}위`, up: b.r ? b.r - a.r : null, from: b.r }; })
+    .filter(o=>o.v>0 && o.from).sort((x,y)=>y.v-x.v);   // 5경기 전 순위가 없던(새로 뛴) 선수는 제외
   S.out.aup = S.aup;
   if (S.side==='mo') pfRender();
 }
