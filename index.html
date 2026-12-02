@@ -347,8 +347,8 @@
   .pf-r+.pf-r{border-top:1px solid #eef1f5}
   .pf-rk{width:16px;flex:none;text-align:center;font-family:'Teko','Noto Sans KR',sans-serif;font-size:20px;font-weight:600;line-height:1;padding-top:3px;color:#a7b1c0}
   .pf-rk.f{color:#c99700}
-  .pf-r .sv-av{width:30px;height:30px;font-size:12px}
-  .pf-nm{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-r .sv-av{width:34px;height:34px;font-size:13px}
+  .pf-nm{flex:1;min-width:0;font-size:16px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pf-dots{display:flex;gap:3px;flex:none}
   .pf-dots i{width:7px;height:7px;border-radius:2px;background:#e6ebf2}
   .pf-dots i.x{background:transparent;box-shadow:inset 0 0 0 1px #eef1f5}
@@ -2641,13 +2641,11 @@ function ovOppName(m){ return m.opponents?.name || m.opponent || ''; }
 const PF_CATS = {
   atk: [ { k:'gm', t:'득점 경기', note:'최근 5경기 중 골을 넣은 경기 · 3경기 이상 출전' },
          { k:'apm', t:'공격P 경기', note:'최근 5경기 중 골·도움을 기록한 경기 · 3경기 이상 출전' },
-         { k:'rk7', t:'평점 7+', note:'최근 5경기 중 평점 7.0 이상인 경기 · 같으면 최저 평점 순' },
-         { k:'best', t:'최장 연속', note:'이번 시즌 가장 길게 이어진 연속 공격P · 빠진 경기가 있으면 끊김' } ],
+         { k:'rk7', t:'평점 7+', note:'최근 5경기 중 평점 7.0 이상인 경기 · 같으면 최저 평점 순' } ],
   def: [ { k:'cr', t:'무실점 비율', note:'최근 5경기 GK·수비 자리 쿼터 중 무실점 비율 · 6쿼터 이상' },
-         { k:'cm', t:'무실점 경기', note:'최근 5경기 중 수비 자리로 뛴 무실점 경기' },
-         { k:'bq', t:'최장 무실점', note:'이번 시즌 GK·수비 자리 연속 무실점 쿼터 최장 기록 · 교체 0.5' } ],
-  mo:  [ { k:'att', t:'연속 출석', note:'지금 몇 경기째 빠짐없이 나오고 있는지' },
-         { k:'rup', t:'평점 상승', note:'직전 경기보다 평점이 오른 경기가 연속으로 이어진 수' },
+         { k:'cm', t:'무실점 경기', note:'최근 5경기 중 수비 자리로 뛴 무실점 경기' } ],
+  mo:  [ { k:'att', t:'연속 출석', note:'최근 5경기 중 지금까지 빠짐없이 이어진 출석' },
+         { k:'rup', t:'평점 상승', note:'최근 5경기에서 직전 경기보다 평점이 오른 경기가 연속으로 이어진 수' },
          { k:'aup', t:'어택P 상승', note:'최근 5경기 동안 오른 어택P와 순위' } ] };
 const PF_N = 5;
 async function pfLoad(){
@@ -2678,7 +2676,7 @@ async function pfLoad(){
 const pfQ = v => Number.isInteger(v) ? v : v.toFixed(1);
 function pfCompute(){
   const S = window._pf, M = S.M, N = Math.min(PF_N, M.length), W = []; for (let mi=M.length-N; mi<M.length; mi++) W.push(mi);
-  const out = { gm:[], apm:[], rk7:[], best:[], cr:[], cm:[], bq:[], att:[], rup:[], aup:S.aup||[] };
+  const out = { gm:[], apm:[], rk7:[], cr:[], cm:[], att:[], rup:[], aup:S.aup||[] };
   const minApps = Math.ceil(N/2);
   const dotsW = (has, ok) => W.map(mi => !has(mi) ? -1 : ok(mi) ? 1 : 0);
   // 공격
@@ -2689,12 +2687,9 @@ function pfCompute(){
       if (g) out.gm.push({ pid, v:g, val:`${g}<small>/${apps.length}</small>`, sub:`${apps.length}경기 출전`, dots:dotsW(mi=>by[mi], mi=>(by[mi].goals||0)>0) });
       if (a) out.apm.push({ pid, v:a, val:`${a}<small>/${apps.length}</small>`, sub:`${apps.length}경기 출전`, dots:dotsW(mi=>by[mi], mi=>ap(by[mi])) });
     }
-    // 시즌 최장 연속 공격P (팀 경기 순서, 불참이면 끊김)
-    let cur = 0, best = 0; M.forEach((m,mi) => { const x = by[mi]; if (x && ap(x)) { cur++; best = Math.max(best, cur); } else cur = 0; });
-    if (best >= 2) out.best.push({ pid, v:best, val:`${best}<small>경기</small>`, sub: cur>0 ? (cur===best ? '지금 진행 중' : `지금 ${cur}연속`) : '' });
     // 연속 출석 (입단 전 경기는 제외)
     const jd = S.P[pid].join_date, elig = M.map((m,mi)=>mi).filter(mi=>!jd || M[mi].match_date >= jd);
-    let att = 0; for (let k=elig.length-1; k>=0 && by[elig[k]]; k--) att++;
+    let att = 0; for (let k=elig.length-1; k>=0 && elig[k]>=W[0] && by[elig[k]]; k--) att++;   // 최근 5경기 안에서만
     const rate = elig.length ? Math.round(elig.filter(mi=>by[mi]).length/elig.length*100) : 0;
     if (att >= 2) out.att.push({ pid, v:att, val:`${att}<small>경기</small>`, sub:`시즌 출석률 ${rate}%`, dots:dotsW(mi=>true, mi=>!!by[mi]) }); });
   // 평점 꾸준함 / 평점 상승
@@ -2703,7 +2698,7 @@ function pfCompute(){
     if (L.length >= 3) { const c = L.filter(r=>r>=7).length, lo = Math.min(...L);
       if (c) out.rk7.push({ pid, v:c*100+lo, val:`${c}<small>/${L.length}</small>`, sub:`최저 ${lo.toFixed(1)}`, dots:dotsW(mi=>by[mi]!=null, mi=>by[mi]>=7) }); }
     // 연속 상승: 마지막 경기부터 직전 팀 경기와 비교 (둘 다 평점이 있어야 함)
-    let up = 0, k = M.length-1; while (k>0 && by[k]!=null && by[k-1]!=null && by[k] > by[k-1]) { up++; k--; }
+    let up = 0, k = M.length-1; while (k>W[0] && by[k]!=null && by[k-1]!=null && by[k] > by[k-1]) { up++; k--; }
     if (up >= 2) { const hist = []; for (let x=k; x<M.length; x++) hist.push(by[x]);
       out.rup.push({ pid, v:up, val:`${up}<small>연속</small>`, sub:`${hist[0].toFixed(1)} → ${hist[hist.length-1].toFixed(1)}`, spark:hist.slice(-5) }); } });
   // 수비
@@ -2712,9 +2707,8 @@ function pfCompute(){
     if (ms.length) { const all = ms.flatMap(mi=>by[mi]), w = all.reduce((t,x)=>t+x.w,0), clean = all.filter(x=>x.them===0).reduce((t,x)=>t+x.w,0);
       if (w >= 6 && clean > 0) out.cr.push({ pid, v:clean/w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
       const cm = ms.filter(M0).length; if (cm) out.cm.push({ pid, v:cm, val:`${cm}<small>/${ms.length}</small>`, sub:`수비로 ${ms.length}경기`, dots:dotsW(mi=>by[mi], M0) }); }
-    let cur = 0, best = 0; M.forEach((m,mi) => { const L = by[mi]; if (!L) { cur = 0; return; } L.forEach(x => { if (x.them===0) { cur += x.w; best = Math.max(best, cur); } else cur = 0; }); });
-    if (best >= 2) out.bq.push({ pid, v:best, val:`${pfQ(best)}<small>쿼터</small>`, sub: cur>0 ? (cur===best ? '지금 진행 중' : `지금 ${pfQ(cur)}쿼터째`) : '' }); });
-  ['gm','apm','rk7','best','cr','cm','bq','att','rup'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
+  });
+  ['gm','apm','rk7','cr','cm','att','rup'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
   S.out = out;
   const any = Object.values(out).some(L=>L.length);
   document.getElementById('ov-pf-card').style.display = any ? '' : 'none';
@@ -2744,7 +2738,7 @@ function pfRender(){
     const dots = o.dots ? `<span class="pf-dots ${S.side}">${o.dots.map(d=>`<i class="${d===1?'on':d===-1?'x':''}"></i>`).join('')}</span>` : '';
     const spark = o.spark ? `<span class="pf-spark">${o.spark.map((r,j)=>`<i class="${j===o.spark.length-1?'l':''}" style="height:${Math.max(3, Math.round((Math.min(10,Math.max(5,r))-5)/5*22))}px"></i>`).join('')}</span>` : '';
     const up = o.up ? `<span class="pf-up">▲ ${o.up}</span>` : '';
-    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}${o.sub?`<small>${o.sub}</small>`:''}</span>${dots}${spark}${up}<b class="pf-v">${o.val}</b></div>`; }).join('');
+    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}</span>${dots}${spark}${up}<b class="pf-v">${o.val}</b></div>`; }).join('');
   const empty = cur.k==='aup' && !S.aup ? '계산 중...' : '해당 기록이 없어요';
   box.innerHTML = `<div class="pf-chips ${S.side}">${cats.map(c=>`<button class="${c===cur?'on':''}" onclick="pfCat('${c.k}')">${c.t}</button>`).join('')}</div>`
     + (rows || `<div class="ovc-empty">${empty}</div>`) + `<div class="pf-foot"><p class="pf-note">${cur.note}</p></div>`;
