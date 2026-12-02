@@ -356,9 +356,10 @@
   .pf-chips.mo button.on{background:#e3f0fc;color:#1565c0;box-shadow:inset 0 0 0 1.5px #90c2f0}
   .pf-spark{display:flex;align-items:flex-end;gap:3px;height:22px;flex:none}
   .pf-spark i{width:6px;border-radius:2px;background:#cfe3f7}.pf-spark i.l{background:#1565c0}
-  .pf-up{flex:none;font-size:11px;font-weight:800;color:#2e7d32;background:#e8f5e9;padding:3px 7px;border-radius:6px}
+  .pf-up{flex:none;width:68px;text-align:center;box-sizing:border-box;font-size:11px;font-weight:800;color:#2e7d32;background:#e8f5e9;padding:3px 7px;border-radius:6px}
   .pf-up.z{color:#7a8699;background:#f1f4f8}
-  .pf-v small.pf-gain{color:#2e7d32;font-size:12px;margin-left:4px;display:inline-block;min-width:26px;text-align:left}
+  .pf-v.w{min-width:96px}
+  .pf-v small.pf-gain{color:#2e7d32;font-size:12px;margin-left:4px;display:inline-block;min-width:32px;text-align:left}
   .pf-v{min-width:52px;text-align:right;font-family:'Teko','Noto Sans KR',sans-serif;font-size:25px;font-weight:600;line-height:.9;padding-top:3px;color:var(--team-deep);font-variant-numeric:tabular-nums}
   .pf-v small{font-family:'Noto Sans KR',sans-serif;font-size:11px;font-weight:700;color:#7a8699;margin-left:2px}
   .pf-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -2750,7 +2751,7 @@ function pfRender(){
     const dots = o.dots ? `<span class="pf-dots ${S.side}">${o.dots.map(d=>`<i class="${d===1?'on':d===-1?'x':''}"></i>`).join('')}</span>` : '';
     const spark = o.spark ? `<span class="pf-spark">${o.spark.map((r,j)=>`<i class="${j===o.spark.length-1?'l':''}" style="height:${Math.max(3, Math.round((Math.min(10,Math.max(5,r))-5)/5*22))}px"></i>`).join('')}</span>` : '';
     const up = o.up!=null && cur.k==='aup' ? `<span class="pf-up${o.up>0?'':' z'}">${o.up>0?`순위 ▲${o.up}`:'순위 유지'}</span>` : '';
-    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}</span>${dots}${spark}${up}<b class="pf-v">${o.val}</b></div>`; }).join('');
+    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}</span>${dots}${spark}${up}<b class="pf-v${cur.k==='aup'?' w':''}">${o.val}</b></div>`; }).join('');
   const empty = cur.k==='aup' && !S.aup ? '계산 중...' : '해당 기록이 없어요';
   box.innerHTML = `<div class="pf-chips ${S.side}">${cats.map(c=>`<button class="${c===cur?'on':''}" onclick="pfCat('${c.k}')">${c.t}</button>`).join('')}</div>`
     + (rows || `<div class="ovc-empty">${empty}</div>`) + `<div class="pf-foot"><p class="pf-note">${cur.note}</p></div>`;
