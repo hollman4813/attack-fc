@@ -352,7 +352,11 @@
   .pf-dots{display:flex;gap:3px;flex:none}
   .pf-dots i{width:7px;height:7px;border-radius:2px;background:#e6ebf2}
   .pf-dots i.x{background:transparent;box-shadow:inset 0 0 0 1px #eef1f5}
-  .pf-dots.atk i.on{background:#ef6c00}.pf-dots.def i.on{background:#2e7d32}
+  .pf-dots.atk i.on{background:#ef6c00}.pf-dots.def i.on{background:#2e7d32}.pf-dots.mo i.on{background:#1e88e5}
+  .pf-chips.mo button.on{background:#e3f0fc;color:#1565c0;box-shadow:inset 0 0 0 1.5px #90c2f0}
+  .pf-spark{display:flex;align-items:flex-end;gap:3px;height:22px;flex:none}
+  .pf-spark i{width:6px;border-radius:2px;background:#cfe3f7}.pf-spark i.l{background:#1565c0}
+  .pf-up{flex:none;font-size:12px;font-weight:800;color:#2e7d32}
   .pf-v{min-width:52px;text-align:right;font-family:'Teko','Noto Sans KR',sans-serif;font-size:25px;font-weight:600;line-height:.9;padding-top:3px;color:var(--team-deep);font-variant-numeric:tabular-nums}
   .pf-v small{font-family:'Noto Sans KR',sans-serif;font-size:11px;font-weight:700;color:#7a8699;margin-left:2px}
   .pf-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -1589,7 +1593,7 @@
             <div id="ov-form"></div>
           </div>
           <div class="ovc" id="ov-pf-card" style="display:none">
-            <h3 class="ovc-h"><span>개인 폼</span><span class="ovc-tg" id="ov-pf-tg"><button class="on" onclick="pfSide('atk')">공격</button><button onclick="pfSide('def')">수비</button></span></h3>
+            <h3 class="ovc-h"><span>개인 폼</span><span class="ovc-tg" id="ov-pf-tg"><button class="on" data-k="atk" onclick="pfSide('atk')">공격</button><button data-k="def" onclick="pfSide('def')">수비</button><button data-k="mo" onclick="pfSide('mo')">기세</button></span></h3>
             <div id="ov-pf"></div>
           </div>
           <div class="ovc ovc-flush" id="ov-lu-card" style="display:none">
@@ -2633,25 +2637,29 @@ const OV_PAL = ['#5b6b82','#8a4b4b','#3e6f5a','#7a5fa0','#a0762e','#2f6f8f','#8f
 function ovOppColor(n){ let h=0; for(const c of String(n||'')) h=(h*31+c.charCodeAt(0))>>>0; return OV_PAL[h%OV_PAL.length]; }
 function ovOppName(m){ return m.opponents?.name || m.opponent || ''; }
 // ── 개인 폼: 진행 중인 연속 기록 TOP 5 (공격/수비 → 기록 칩) ──
-// 최근 N경기(팀 경기 기준) 폼. 빠진 경기는 0으로 치지 않고 '불참' 칸으로 표시
+// ── 개인 폼: 공격 / 수비 / 기세. 최근 5경기(팀 경기 순서) 기준, 빠진 경기는 '불참' 칸 ──
 const PF_CATS = {
-  atk: [ { k:'g', t:'득점', u:'골', note:'골 합계' },
-         { k:'a', t:'도움', u:'개', note:'도움 합계' },
-         { k:'rt', t:'평점', u:'', note:'평균 평점 · 3경기 이상' } ],
-  def: [ { k:'cq', t:'무실점 쿼터', u:'쿼터', note:'GK·수비 자리 무실점 쿼터 · 교체 0.5' },
-         { k:'ga', t:'실점 억제', u:'', note:'수비 자리 쿼터당 실점 · 6쿼터 이상' },
-         { k:'cm', t:'무실점 경기', u:'경기', note:'수비 자리로 뛴 무실점 경기' } ] };
+  atk: [ { k:'gm', t:'득점 경기', note:'최근 5경기 중 골을 넣은 경기 · 3경기 이상 출전' },
+         { k:'apm', t:'공격P 경기', note:'최근 5경기 중 골·도움을 기록한 경기 · 3경기 이상 출전' },
+         { k:'rk7', t:'평점 7+', note:'최근 5경기 중 평점 7.0 이상인 경기 · 같으면 최저 평점 순' },
+         { k:'best', t:'최장 연속', note:'이번 시즌 가장 길게 이어진 연속 공격P · 빠진 경기가 있으면 끊김' } ],
+  def: [ { k:'cr', t:'무실점 비율', note:'최근 5경기 GK·수비 자리 쿼터 중 무실점 비율 · 6쿼터 이상' },
+         { k:'cm', t:'무실점 경기', note:'최근 5경기 중 수비 자리로 뛴 무실점 경기' },
+         { k:'bq', t:'최장 무실점', note:'이번 시즌 GK·수비 자리 연속 무실점 쿼터 최장 기록 · 교체 0.5' } ],
+  mo:  [ { k:'att', t:'연속 출석', note:'지금 몇 경기째 빠짐없이 나오고 있는지' },
+         { k:'rup', t:'평점 상승', note:'직전 경기보다 평점이 오른 경기가 연속으로 이어진 수' },
+         { k:'aup', t:'어택P 상승', note:'최근 5경기 동안 오른 어택P와 순위' } ] };
+const PF_N = 5;
 async function pfLoad(){
   const sid = currentSeasonId;
   const [matches, stats, votes, players, RX] = await Promise.all([
     api(`matches?select=id,match_date,our_score,opponent_score,goals_conceded,season_id&status=eq.finished&season_id=eq.${sid}&order=match_date.asc`).catch(()=>[]),
     api('match_stats?select=player_id,match_id,goals,assists,is_mom,attended').catch(()=>[]),
     api('match_votes?select=*,matches(goals_conceded,our_score,opponent_score,season_id)').catch(()=>[]),
-    api('players?select=id,name,number,photo_url,position,status').catch(()=>[]),
+    api('players?select=id,name,number,photo_url,position,status,join_date').catch(()=>[]),
     ratingCtxLoad().catch(()=>null)]);
   const M = matches||[], mIdx = {}; M.forEach((m,i)=>mIdx[m.id]=i);
   const P = {}; (players||[]).filter(p=>p.status!=='left').forEach(p=>P[p.id]=p);
-  // 선수별 경기 기록 / 평점 / 수비 쿼터를 경기 순번(mi)으로 정리
   const st = {}; (stats||[]).forEach(x => { const mi = mIdx[x.match_id]; if (mi==null || !P[x.player_id] || x.attended===false) return; (st[x.player_id] = st[x.player_id] || {})[mi] = x; });
   const stOf = {}; (stats||[]).forEach(x=>{ stOf[x.match_id+'_'+x.player_id] = x; });
   const rt = {}; (votes||[]).forEach(v => { const mi = mIdx[v.match_id]; if (v.matches?.season_id!==sid || mi==null || !P[v.player_id]) return;
@@ -2663,44 +2671,83 @@ async function pfLoad(){
         const add = (p, w) => { if (p==null || !P[p]) return; ((qs[p] = qs[p] || {})[mi] = qs[p][mi] || []).push({ w, them }); };
         if (sl.s && sl.s!==sl.p) { add(sl.p,.5); add(sl.s,.5); } else add(sl.p,1); }); } });
   const prev = window._pf || {};
-  window._pf = { P, M, st, rt, qs, n: 5, side: prev.side || 'atk', cat: prev.cat || {} };
+  window._pf = { sid, P, M, st, rt, qs, side: prev.side || 'atk', cat: prev.cat || {}, aup: null };
   pfCompute();
+  pfAup().catch(e=>console.warn('어택P 상승:', e));
 }
+const pfQ = v => Number.isInteger(v) ? v : v.toFixed(1);
 function pfCompute(){
-  const S = window._pf, M = S.M, N = Math.min(S.n, M.length), W = []; for (let mi=M.length-N; mi<M.length; mi++) W.push(mi);
-  const out = { ap:[], g:[], a:[], rt:[], cq:[], ga:[], cm:[] };
-  const minApps = Math.ceil(N/2);   // 최근 N경기 중 절반 이상 나온 선수만
-  Object.entries(S.st).forEach(([pid, byMi]) => { pid = +pid; const apps = W.filter(mi=>byMi[mi]); if (apps.length < minApps) return;
-    const sum = f => apps.reduce((t,mi)=>t+f(byMi[mi]),0), dots = f => W.slice(-10).map(mi => !byMi[mi] ? -1 : f(byMi[mi])>0 ? 1 : 0);
-    [['ap', x=>(x.goals||0)+(x.assists||0)], ['g', x=>x.goals||0], ['a', x=>x.assists||0]].forEach(([k,f]) => { const v = sum(f); if (v>0) out[k].push({ pid, v, sub:`${apps.length}경기 출전`, dots:dots(f) }); }); });
-  Object.entries(S.rt).forEach(([pid, byMi]) => { const L = W.filter(mi=>byMi[mi]!=null).map(mi=>byMi[mi]); if (L.length<3) return;
-    out.rt.push({ pid:+pid, v:Math.round(L.reduce((t,x)=>t+x,0)/L.length*10)/10, sub:`${L.length}경기` }); });
+  const S = window._pf, M = S.M, N = Math.min(PF_N, M.length), W = []; for (let mi=M.length-N; mi<M.length; mi++) W.push(mi);
+  const out = { gm:[], apm:[], rk7:[], best:[], cr:[], cm:[], bq:[], att:[], rup:[], aup:S.aup||[] };
+  const minApps = Math.ceil(N/2);
+  const dotsW = (has, ok) => W.map(mi => !has(mi) ? -1 : ok(mi) ? 1 : 0);
+  // 공격
+  Object.entries(S.st).forEach(([pid, by]) => { pid = +pid; const apps = W.filter(mi=>by[mi]);
+    const ap = x => (x.goals||0)+(x.assists||0) > 0;
+    if (apps.length >= minApps) {
+      const g = apps.filter(mi=>(by[mi].goals||0)>0).length, a = apps.filter(mi=>ap(by[mi])).length;
+      if (g) out.gm.push({ pid, v:g, val:`${g}<small>/${apps.length}</small>`, sub:`${apps.length}경기 출전`, dots:dotsW(mi=>by[mi], mi=>(by[mi].goals||0)>0) });
+      if (a) out.apm.push({ pid, v:a, val:`${a}<small>/${apps.length}</small>`, sub:`${apps.length}경기 출전`, dots:dotsW(mi=>by[mi], mi=>ap(by[mi])) });
+    }
+    // 시즌 최장 연속 공격P (팀 경기 순서, 불참이면 끊김)
+    let cur = 0, best = 0; M.forEach((m,mi) => { const x = by[mi]; if (x && ap(x)) { cur++; best = Math.max(best, cur); } else cur = 0; });
+    if (best >= 2) out.best.push({ pid, v:best, val:`${best}<small>경기</small>`, sub: cur>0 ? (cur===best ? '지금 진행 중' : `지금 ${cur}연속`) : '' });
+    // 연속 출석 (입단 전 경기는 제외)
+    const jd = S.P[pid].join_date, elig = M.map((m,mi)=>mi).filter(mi=>!jd || M[mi].match_date >= jd);
+    let att = 0; for (let k=elig.length-1; k>=0 && by[elig[k]]; k--) att++;
+    const rate = elig.length ? Math.round(elig.filter(mi=>by[mi]).length/elig.length*100) : 0;
+    if (att >= 2) out.att.push({ pid, v:att, val:`${att}<small>경기</small>`, sub:`시즌 출석률 ${rate}%`, dots:dotsW(mi=>true, mi=>!!by[mi]) }); });
+  // 평점 꾸준함 / 평점 상승
+  Object.entries(S.rt).forEach(([pid, by]) => { pid = +pid;
+    const L = W.filter(mi=>by[mi]!=null).map(mi=>by[mi]);
+    if (L.length >= 3) { const c = L.filter(r=>r>=7).length, lo = Math.min(...L);
+      if (c) out.rk7.push({ pid, v:c*100+lo, val:`${c}<small>/${L.length}</small>`, sub:`최저 ${lo.toFixed(1)}`, dots:dotsW(mi=>by[mi]!=null, mi=>by[mi]>=7) }); }
+    // 연속 상승: 마지막 경기부터 직전 팀 경기와 비교 (둘 다 평점이 있어야 함)
+    let up = 0, k = M.length-1; while (k>0 && by[k]!=null && by[k-1]!=null && by[k] > by[k-1]) { up++; k--; }
+    if (up >= 2) { const hist = []; for (let x=k; x<M.length; x++) hist.push(by[x]);
+      out.rup.push({ pid, v:up, val:`${up}<small>연속</small>`, sub:`${hist[0].toFixed(1)} → ${hist[hist.length-1].toFixed(1)}`, spark:hist.slice(-5) }); } });
+  // 수비
   const M0 = mi => { const m = M[mi]; return (m.opponent_score ?? m.goals_conceded ?? 1) === 0; };
-  Object.entries(S.qs).forEach(([pid, byMi]) => { pid = +pid; const ms = W.filter(mi=>byMi[mi]); if (!ms.length) return;
-    const all = ms.flatMap(mi=>byMi[mi]), w = all.reduce((t,x)=>t+x.w,0), clean = all.filter(x=>x.them===0).reduce((t,x)=>t+x.w,0);
-    if (clean>0) out.cq.push({ pid, v:clean, sub:`${Number.isInteger(w)?w:w.toFixed(1)}쿼터 중` });
-    if (w>=6) out.ga.push({ pid, v:Math.round(all.reduce((t,x)=>t+x.them*x.w,0)/w*100)/100, sub:`${Number.isInteger(w)?w:w.toFixed(1)}쿼터` });
-    const cm = ms.filter(M0).length; if (cm>0) out.cm.push({ pid, v:cm, sub:`${ms.length}경기 중`, dots:W.slice(-10).map(mi => !byMi[mi] ? -1 : M0(mi) ? 1 : 0) }); });
-  ['ap','g','a','cq','cm','rt'].forEach(k=>out[k].sort((x,y)=>y.v-x.v)); out.ga.sort((x,y)=>x.v-y.v);
+  Object.entries(S.qs).forEach(([pid, by]) => { pid = +pid; const ms = W.filter(mi=>by[mi]);
+    if (ms.length) { const all = ms.flatMap(mi=>by[mi]), w = all.reduce((t,x)=>t+x.w,0), clean = all.filter(x=>x.them===0).reduce((t,x)=>t+x.w,0);
+      if (w >= 6 && clean > 0) out.cr.push({ pid, v:clean/w, val:`${Math.round(clean/w*100)}<small>%</small>`, sub:`${pfQ(clean)}/${pfQ(w)}쿼터` });
+      const cm = ms.filter(M0).length; if (cm) out.cm.push({ pid, v:cm, val:`${cm}<small>/${ms.length}</small>`, sub:`수비로 ${ms.length}경기`, dots:dotsW(mi=>by[mi], M0) }); }
+    let cur = 0, best = 0; M.forEach((m,mi) => { const L = by[mi]; if (!L) { cur = 0; return; } L.forEach(x => { if (x.them===0) { cur += x.w; best = Math.max(best, cur); } else cur = 0; }); });
+    if (best >= 2) out.bq.push({ pid, v:best, val:`${pfQ(best)}<small>쿼터</small>`, sub: cur>0 ? (cur===best ? '지금 진행 중' : `지금 ${pfQ(cur)}쿼터째`) : '' }); });
+  ['gm','apm','rk7','best','cr','cm','bq','att','rup'].forEach(k=>out[k].sort((x,y)=>y.v-x.v));
   S.out = out;
   const any = Object.values(out).some(L=>L.length);
   document.getElementById('ov-pf-card').style.display = any ? '' : 'none';
   if (any) pfRender();
 }
-function pfN(n){ if (!window._pf) return; window._pf.n = n; pfCompute(); }
-function pfSide(k){ if (!window._pf) return; window._pf.side = k; document.querySelectorAll('#ov-pf-tg button').forEach((b,i)=>b.classList.toggle('on', (i===0)===(k==='atk'))); pfRender(); }
+// 어택P 상승: 지금 vs 5경기 전 (같은 계산식으로 그 시점까지 다시 계산)
+async function pfAup(){
+  const S = window._pf; if (!S || S.M.length <= PF_N) return;
+  const cutM = S.M[S.M.length-PF_N];
+  const [now, before] = await Promise.all([ getPower(S.sid), calcPowerRanking(S.sid, { matchId: cutM.id, inclusive:false }) ]);
+  if (window._pf !== S) return;
+  const rkOf = L => { const m = {}; (L||[]).forEach((p,i)=>{ m[p.id ?? p.pl?.id] = { r:i+1, v:p.power||0 }; }); return m; };
+  const A = rkOf(now), B = rkOf(before);
+  S.aup = Object.entries(A).filter(([pid])=>S.P[pid]).map(([pid,a]) => { const b = B[pid] || { r:null, v:0 }, gain = Math.round(a.v - b.v);
+    return { pid:+pid, v:gain, val:`+${gain}<small>P</small>`, sub: b.r ? `순위 ${b.r}위 → ${a.r}위` : `순위 ${a.r}위 (새로 진입)`, up: b.r ? b.r - a.r : null }; })
+    .filter(o=>o.v>0).sort((x,y)=>y.v-x.v);
+  S.out.aup = S.aup;
+  if (S.side==='mo') pfRender();
+}
+function pfSide(k){ if (!window._pf) return; window._pf.side = k; document.querySelectorAll('#ov-pf-tg button').forEach(b=>b.classList.toggle('on', b.dataset.k===k)); pfRender(); }
 function pfCat(k){ if (!window._pf) return; window._pf.cat[window._pf.side] = k; pfRender(); }
 function pfRender(){
   const S = window._pf, box = document.getElementById('ov-pf'); if (!S || !box) return;
   const cats = PF_CATS[S.side], cur = cats.find(c=>c.k===S.cat[S.side]) || cats[0];
-  const L = S.out[cur.k].slice(0,5);
+  const L = (S.out[cur.k]||[]).slice(0,5);
   let rk = 0, prev = null; const rows = L.map((o,i)=>{ if (o.v!==prev) rk = i+1; prev = o.v; const p = S.P[o.pid];
-    const val = cur.k==='rt' ? `<b class="pf-v" style="color:${formCol(o.v)}">${o.v.toFixed(1)}</b>` : cur.k==='ga' ? `<b class="pf-v" style="color:${o.v<=0.5?'#2e7d32':'var(--team-deep)'}">${o.v.toFixed(2)}</b>` : `<b class="pf-v">${Number.isInteger(o.v)?o.v:o.v.toFixed(1)}<small>${cur.u}</small></b>`;
     const dots = o.dots ? `<span class="pf-dots ${S.side}">${o.dots.map(d=>`<i class="${d===1?'on':d===-1?'x':''}"></i>`).join('')}</span>` : '';
-    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}${o.sub?`<small>${o.sub}</small>`:''}</span>${dots}${val}</div>`; }).join('');
+    const spark = o.spark ? `<span class="pf-spark">${o.spark.map((r,j)=>`<i class="${j===o.spark.length-1?'l':''}" style="height:${Math.max(3, Math.round((Math.min(10,Math.max(5,r))-5)/5*22))}px"></i>`).join('')}</span>` : '';
+    const up = o.up ? `<span class="pf-up">▲ ${o.up}</span>` : '';
+    return `<div class="pf-r" onclick="showPlayer(${o.pid})"><span class="pf-rk${rk===1?' f':''}">${rk}</span>${svAv(p)}<span class="pf-nm">${luEsc(p.name)}${o.sub?`<small>${o.sub}</small>`:''}</span>${dots}${spark}${up}<b class="pf-v">${o.val}</b></div>`; }).join('');
+  const empty = cur.k==='aup' && !S.aup ? '계산 중...' : '해당 기록이 없어요';
   box.innerHTML = `<div class="pf-chips ${S.side}">${cats.map(c=>`<button class="${c===cur?'on':''}" onclick="pfCat('${c.k}')">${c.t}</button>`).join('')}</div>`
-    + (rows || '<div class="ovc-empty">해당 기록이 없어요</div>')
-    + `<div class="pf-foot"><p class="pf-note">최근 ${Math.min(S.n,S.M.length)}경기 ${cur.note}</p></div>`;
+    + (rows || `<div class="ovc-empty">${empty}</div>`) + `<div class="pf-foot"><p class="pf-note">${cur.note}</p></div>`;
 }
 async function ovFormTab(k){
   const card = document.getElementById('ov-form-card'), box = document.getElementById('ov-form'); if(!box) return;
