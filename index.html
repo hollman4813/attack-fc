@@ -708,7 +708,7 @@
   .du-amt i{display:block;font-style:normal;font-size:10px;color:#e65100}
   .du-tg{border:0;cursor:pointer;font-family:inherit;min-width:64px;text-align:center;background:#fdecec;color:#c62828}
   .du-ar.ok .du-tg{background:#e8f5e9;color:#2e7d32}.du-tg.z{background:#f1f4f8;color:#7a8699;cursor:default}
-  .vs-top{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+  .vs-top{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
   .vs-top div{background:#f4f7fb;border-radius:10px;padding:10px 6px;text-align:center}
   .vs-top b{display:block;font-family:'Teko','Noto Sans KR',sans-serif;font-size:26px;font-weight:600;line-height:.9;color:var(--team-deep)}
   .vs-top span{font-size:10.5px;color:var(--muted)}
@@ -6772,7 +6772,7 @@ async function visitAdminLoad(){
     window._visits = v; vcFill();
     const max = Math.max(1, ...rows.map(r=>Number(r.visitors)));
     const sum7 = rows.slice(-7).reduce((t,r)=>t+Number(r.visitors),0);
-    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}</b><span>오늘 방문자</span></div><div><b>${f(v.today_hits)}</b><span>오늘 접속 횟수</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문자</span></div></div>
+    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}</b><span>오늘 방문</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문</span></div></div>
       <div class="vs-bars">${rows.map(r=>`<i title="${r.day} · ${r.visitors}명 · ${r.hits}회" style="height:${Math.max(2, Math.round(r.visitors/max*60))}px"></i>`).join('')}</div>
       <div class="vs-ax"><span>${rows[0]?.day?.slice(5).replace('-','/')}</span><span>최근 30일 방문자 (기기 기준, 하루 1회)</span><span>오늘</span></div>`;
   } catch(e) { box.innerHTML = '방문 통계를 불러오지 못했어요. supabase/visits.sql 을 실행했는지 확인해 주세요.'; }
