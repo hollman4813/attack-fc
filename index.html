@@ -6112,6 +6112,7 @@ function acctMenu(ev){
   m.innerHTML = `<div onclick="event.stopPropagation()" style="position:absolute;top:${Math.round(r.bottom+8)}px;right:12px;min-width:140px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);overflow:hidden">
     <button onclick="acctMenuClose();profileOpen()" style="display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:none;border-bottom:1px solid var(--border);font:inherit;font-size:14px;cursor:pointer">프로필</button>
     <button onclick="acctMenuClose();myRecordOpen()" style="display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:none;border-bottom:1px solid var(--border);font:inherit;font-size:14px;cursor:pointer">개인기록</button>
+    ${myMember && myMember.player_id ? `<button onclick="acctMenuClose();duesOpen()" style="display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:none;border-bottom:1px solid var(--border);font:inherit;font-size:14px;cursor:pointer">회비 납부</button>` : ''}
     <button onclick="acctMenuClose();memLogout()" style="display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:none;font:inherit;font-size:14px;cursor:pointer">로그아웃</button>
   </div>`;
   document.body.appendChild(m);
