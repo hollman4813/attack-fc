@@ -6750,25 +6750,29 @@ async function visitTrack(){
   let done = false; try { done = sessionStorage.getItem('attack_vt') === '1'; } catch(e) {}
   try {
     // 같은 탭에서 새로고침한 건 다시 세지 않음 (집계만 받아옴)
-    const r = await _rawFetch(`${SUPA_URL}/rest/v1/rpc/${done ? 'visit_stats' : 'track_visit'}`, { method:'POST', headers:{ apikey:SUPA_KEY, Authorization:`Bearer ${SUPA_KEY}`, 'Content-Type':'application/json' }, body: JSON.stringify(done ? { p_days: 1 } : { p_vid: vid }) });
+    const r = await _rawFetch(`${SUPA_URL}/rest/v1/rpc/${done ? 'visit_stats' : 'track_visit'}`, { method:'POST', headers:{ apikey:SUPA_KEY, Authorization:`Bearer ${SUPA_KEY}`, 'Content-Type':'application/json' }, body: JSON.stringify(done ? { p_days: 365 } : { p_vid: vid }) });
     if (!r.ok) return;
     const d = await r.json();
     if (!done) { try { sessionStorage.setItem('attack_vt','1'); } catch(e) {} window._visits = d; try { sessionStorage.setItem('attack_vc', JSON.stringify(d)); } catch(e) {} }
-    else { try { window._visits = JSON.parse(sessionStorage.getItem('attack_vc')||'null'); } catch(e) {} }
+    else { window._visits = visitSum(d); }   // 같은 세션이면 기록 없이 최신 집계만
     vcFill();
   } catch(e) {}
 }
+// 일별 집계(visit_stats) → 오늘·전체 (전체 방문자 = 날짜별 방문자 합)
+function visitSum(rows){ rows = Array.isArray(rows) ? rows : []; const t = rows[rows.length-1] || {};
+  return { today_visitors: Number(t.visitors||0), today_hits: Number(t.hits||0), total_visitors: rows.reduce((a,r)=>a+Number(r.visitors||0),0), total_hits: rows.reduce((a,r)=>a+Number(r.hits||0),0) }; }
 function vcFill(){ const v = window._visits; if (!v) return; const f = n => Number(n||0).toLocaleString('ko-KR');
   document.querySelectorAll('.vc').forEach(el => el.textContent = `TODAY ${f(v.today_visitors)} · TOTAL ${f(v.total_visitors)}`); }
 async function visitAdminLoad(){
   const box = document.getElementById('a-visits'); if (!box) return;
   try {
-    const rows = await rpc('visit_stats', { p_days: 30 });
-    if (!Array.isArray(rows)) throw new Error('no data');
-    const v = window._visits || {}, f = n => Number(n||0).toLocaleString('ko-KR');
-    const max = Math.max(1, ...rows.map(r=>r.visitors));
+    const all = await rpc('visit_stats', { p_days: 365 });
+    if (!Array.isArray(all)) throw new Error('no data');
+    const rows = all.slice(-30), v = visitSum(all), f = n => Number(n||0).toLocaleString('ko-KR');
+    window._visits = v; vcFill();
+    const max = Math.max(1, ...rows.map(r=>Number(r.visitors)));
     const sum7 = rows.slice(-7).reduce((t,r)=>t+Number(r.visitors),0);
-    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors ?? rows.at(-1)?.visitors)}</b><span>오늘 방문자</span></div><div><b>${f(v.today_hits ?? rows.at(-1)?.hits)}</b><span>오늘 방문</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문자</span></div></div>
+    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}</b><span>오늘 방문자</span></div><div><b>${f(v.today_hits)}</b><span>오늘 방문</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문자</span></div></div>
       <div class="vs-bars">${rows.map(r=>`<i title="${r.day} · ${r.visitors}명 · ${r.hits}회" style="height:${Math.max(2, Math.round(r.visitors/max*60))}px"></i>`).join('')}</div>
       <div class="vs-ax"><span>${rows[0]?.day?.slice(5).replace('-','/')}</span><span>최근 30일 방문자 (기기 기준, 하루 1회)</span><span>오늘</span></div>`;
   } catch(e) { box.innerHTML = '방문 통계를 불러오지 못했어요. supabase/visits.sql 을 실행했는지 확인해 주세요.'; }
