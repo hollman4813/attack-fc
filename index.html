@@ -566,6 +566,8 @@
   .sv-nm{flex:1;min-width:0}.sv-nm b{display:block;font-size:19px;font-weight:800;color:var(--team-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sv-nm span{font-size:12px;color:var(--muted)}
   .sv-big{font-family:'Teko','Noto Sans KR',sans-serif;font-size:46px;font-weight:600;line-height:1;color:var(--team-deep)}
   .f-teko .sv-big{line-height:.8;padding-top:8px}
+  .ts-live{color:#e65100!important;font-weight:800!important;font-size:inherit}
+  .ts-rc{margin-bottom:10px}
   .sv-sub{display:flex;align-items:center;gap:6px;font-style:normal;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
   .sv-nm .sv-sub{font-size:12.5px;margin-top:4px}
   .sv-big small.sv-of,.sv-v small.sv-of{font-family:'Teko','Noto Sans KR',sans-serif;font-size:.5em;font-weight:600;color:var(--muted);margin-left:2px;display:inline-block;min-width:2.3em;text-align:left}   /* 분모 칸 고정폭: 앞 숫자 세로 정렬 */
@@ -3660,6 +3662,39 @@ async function loadTeamStats() {
     } }
   html += tsLeader('승리요정 TOP 5', luckyRank, p=>`${p.winRate}<small>%</small>`, p=>`출전 ${p.attended}경기 ${p.winsWhenPlayed}승`, '데이터 없음 (3경기 이상 참석자 없음)');
   html += `<div id="ts-power"><section class="ovc"><h3 class="ovc-h"><span>어택 포인트</span></h3><div class="ovc-empty">계산 중...</div></section></div>`;   // 승리요정 아래
+  // 🏅 시즌 최장 기록: 팀 경기 순서, 빠진 경기가 있으면 끊김
+  { const ms = matches, liveP = allPlayersData.filter(p=>p.status!=='left'), byP = {};
+    const mI = {}; ms.forEach((m,i)=>mI[m.id]=i);
+    allStatsData.forEach(st => { const i = mI[st.match_id]; if (i==null) return; (byP[st.player_id] = byP[st.player_id] || {})[i] = st; });
+    const fmtD = i => { const d = ms[i]?.match_date || ''; return d ? `${+d.slice(5,7)}/${+d.slice(8,10)}` : ''; };
+    // 경기 단위 연속: ok(i) true면 이어지고 false면 끊김
+    const runOf = (ok) => { let best = { n:0, a:0, b:0 }, cur = 0, st = 0;
+      ms.forEach((m,i) => { if (ok(i)) { if (!cur) st = i; cur++; if (cur > best.n) best = { n:cur, a:st, b:i }; } else cur = 0; });
+      return { ...best, live: best.n>0 && best.b===ms.length-1 }; };
+    const REC = { att:[], ap:[], g:[], cq:[] };
+    liveP.forEach(p => { const by = byP[p.id] || {};
+      const jd = p.join_date;
+      const att = runOf(i => !!by[i]);
+      if (att.n >= 2) REC.att.push({ p, ...att });
+      const ap = runOf(i => by[i] && (by[i].goals||0)+(by[i].assists||0) > 0); if (ap.n >= 2) REC.ap.push({ p, ...ap });
+      const g = runOf(i => by[i] && (by[i].goals||0) > 0); if (g.n >= 2) REC.g.push({ p, ...g }); });
+    // 연속 무실점 쿼터 (GK·수비 자리, 수비로 안 뛴 경기가 끼면 끊김, 교체 0.5)
+    const RXr = await ratingCtxLoad().catch(()=>null);   // (RX는 아래에서 선언됨)
+    if (RXr) { const qs = {};
+      ms.forEach((m, mi) => { const rec = RXr.recs[m.id], plan = RXr.plans[m.id]; if (!rec || !plan) return;
+        for (let q=0;q<4;q++){ const e = plan[q], fm = e && LU_FORMATIONS[e.formation]; if (!fm || !rec[q]) continue; const them = luQScore(rec[q]).them;
+          Object.keys(e.slots||{}).forEach(k => { const d = fm.find(x=>x[0]===k), sl = e.slots[k]; if (!d || !sl || !['GK','CB','LB','RB'].includes(d[1])) return;
+            const add = (pid, w) => { if (pid==null) return; ((qs[pid] = qs[pid] || {})[mi] = qs[pid][mi] || []).push({ w, them }); };
+            if (sl.s && sl.s!==sl.p) { add(sl.p,.5); add(sl.s,.5); } else add(sl.p,1); }); } });
+      liveP.forEach(p => { const by = qs[p.id]; if (!by) return; let best = { n:0 }, cur = 0, st = null;
+        ms.forEach((m,mi) => { const L = by[mi]; if (!L) { cur = 0; return; }
+          L.forEach(x => { if (x.them===0) { if (!cur) st = mi; cur += x.w; if (cur > best.n) best = { n:cur, a:st, b:mi }; } else cur = 0; }); });
+        if (best.n >= 2) REC.cq.push({ p, ...best, live: cur>0 && cur===best.n && best.b===ms.length-1 }); }); }
+    Object.values(REC).forEach(L => L.sort((x,y)=>y.n-x.n || (y.live?1:0)-(x.live?1:0)));
+    const TABS = [['att','연속 출석','경기'],['ap','연속 공격P','경기'],['g','연속 득점','경기'],['cq','연속 무실점','쿼터']];
+    if (Object.values(REC).some(L=>L.length)) {
+      html += `<section class="ovc"><h3 class="ovc-h"><span>시즌 최장 기록</span></h3><div class="pf-chips atk ts-rc">${TABS.map(([k,t],i)=>`<button class="${i?'':'on'}" onclick="tsBack('${k}',this)">${t}</button>`).join('')}</div>${TABS.map(([k,t,u],i)=>`<div class="ts-bp" data-k="${k}"${i?' hidden':''}>${REC[k].length ? fmBody(REC[k].map(o=>({ ...o.p, _o:o })), q=>`${Number.isInteger(q._o.n)?q._o.n:q._o.n.toFixed(1)}<small>${u}</small>`, '명', q=>q._o.n, q=>`${fmtD(q._o.a)} ~ ${fmtD(q._o.b)}${q._o.live?' · <span class="ts-live">진행 중</span>':''}`) : '<div class="ovc-empty">기록 없음</div>'}</div>`).join('')}</section>`;
+    } }
   const oppM = name => matches.find(x=>x.opponent===name || x.opponents?.name===name);
   html += `<section class="ovc"><h3 class="ovc-h"><span>상대팀 킬러</span><span class="ovc-pill">많이 붙은 팀 순</span></h3>${killerRows.length ? killerRows.map((r,i)=>{ const m = oppM(r.opp);
       return `<div class="ts-kr${i>=5?' ts-more':''}"${r.who.length===1?` onclick="showPlayer(${r.who[0].id})"`:''}><span class="ts-ko">${m?`<span class="mx-e" style="width:26px;height:26px">${oppLogo(m,24)}</span>`:''}<span><b>${luEsc(r.opp)}</b><small>${r.games}경기</small></span></span><span class="ts-kp"><span class="ts-stack">${r.who.slice(0,3).map(p=>svAv(p)).join('')}</span><b>${r.who.map(p=>luEsc(p.name)).join(', ')}</b></span><span class="sv-v">${r.goals}<small>골</small></span></div>`; }).join('') + (killerRows.length>5?`<button class="ts-morebtn" onclick="tsMore(this)">더보기 (${killerRows.length-5}팀)</button>`:'') : '<div class="ovc-empty">데이터 없음</div>'}</section>`;
@@ -3727,7 +3762,7 @@ async function tsSeason(sid){
 
 function tsMore(btn){ const sec = btn.closest('section'); if (!btn.dataset.lbl) btn.dataset.lbl = btn.textContent; const open = !sec.classList.contains('ts-open'); sec.classList.toggle('ts-open', open); btn.textContent = open ? '접기' : btn.dataset.lbl; }
 function tsBack(k, btn){
-  const sec = btn.closest('section'); sec.querySelectorAll('.ovc-tg button').forEach(b=>b.classList.toggle('on', b===btn));
+  const sec = btn.closest('section'); sec.querySelectorAll('.ovc-tg button, .ts-rc button').forEach(b=>b.classList.toggle('on', b===btn));
   sec.querySelectorAll('.ts-bp').forEach(p=>p.hidden = p.dataset.k!==k);
   sec.classList.remove('ts-open'); sec.querySelectorAll('.ts-morebtn').forEach(b=>{ if(b.dataset.lbl) b.textContent = b.dataset.lbl; });
 }
