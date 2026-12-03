@@ -704,6 +704,7 @@
   .du-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;cursor:pointer}
   .du-nm b{font-size:14px;color:var(--text)}.du-nm small{font-size:11px;color:var(--muted)}
   .du-amt{font-size:13px;font-weight:800;color:var(--team-deep);cursor:pointer;font-variant-numeric:tabular-nums;text-align:right}
+  .du-rest{color:#1565c0;font-weight:700}
   .du-amt i{display:block;font-style:normal;font-size:10px;color:#e65100}
   .du-tg{border:0;cursor:pointer;font-family:inherit;min-width:64px;text-align:center;background:#fdecec;color:#c62828}
   .du-ar.ok .du-tg{background:#e8f5e9;color:#2e7d32}.du-tg.z{background:#f1f4f8;color:#7a8699;cursor:default}
@@ -6578,18 +6579,30 @@ function duesPeriods(){   // 2027-Q1 부터 다음 분기까지
   for (let k=0; k<40; k++) { out.push(p); if (p >= last) break; p = duesNext(p); } return out; }
 // 납부 기간: 분기 시작 1주 전 ~ 시작 후 1주
 function duesWindow(period){ const s = duesStart(period); return [new Date(s.getTime()-7*864e5), new Date(s.getTime()+8*864e5-1)]; }
-function duesCalc(p, period, rest){
-  const months = duesMonths(period), tags = [];
-  if (DUES.exemptRe.test(p.nickname||'')) return { due:0, tags:['담당 면제'] };
+function duesPrev(period){ let [y,q] = period.split('-Q').map(Number); q--; if (q<1) { q=4; y--; } return `${y}-Q${q}`; }
+// 쉬는 달: 장기 휴식(복귀 월 전까지) · 장기 부상(복귀 예정일이 있는 달 전까지). 현재 상태 기준이라 앞으로 낼 분기에만 맞음
+function duesAway(p, period, inj){
+  const months = duesMonths(period), y = +period.slice(0,4), ym = m => y*100 + m, out = [];
+  if (p.status==='resting' && inj && inj.long) { const r = inj.ret ? +inj.ret.replace('-','') : 999999; months.forEach(m => { if (ym(m) < r) out.push(m); }); return { months: out, why:'장기 휴식' }; }
+  if (p.status==='injured' && inj && inj.weeks >= 4 && inj.since) { const d = new Date(inj.since); d.setDate(d.getDate() + inj.weeks*7); const r = d.getFullYear()*100 + d.getMonth()+1;
+    months.forEach(m => { if (ym(m) < r) out.push(m); }); return { months: out, why:'장기 부상' }; }
+  return { months: [], why:'' };
+}
+// o.restPrev: 지난 분기에 신청한 긴급 휴식 개월 (이번 분기에서 차감) / o.inj: 부상·휴식 정보
+function duesCalc(p, period, o){
+  o = o || {}; const months = duesMonths(period), tags = [];
+  if (DUES.exemptRe.test(p.nickname||'')) return { due:0, tags:['담당 면제'], rate:0 };
   let rate;
   if (p.position==='GK') { rate = DUES.gk; tags.push('키퍼'); }
   else if (p.birth_date) { const b = new Date(p.birth_date), s = duesStart(period); let age = s.getFullYear()-b.getFullYear(); if (s < new Date(s.getFullYear(), b.getMonth(), b.getDate())) age--;
     rate = age < 30 ? DUES.young : DUES.adult; tags.push(age < 30 ? '20대' : '30대+'); }
   else { rate = DUES.adult; tags.push('생일 미입력'); }
-  let n = months.length;
-  if (p.birth_date && months.includes(+p.birth_date.slice(5,7))) { n--; tags.push('생일 월'); }
-  if (rest) { n -= rest; tags.push(`휴식 −${rest}개월`); }
-  return { due: Math.max(0, n) * rate, tags, rate };
+  const away = duesAway(p, period, o.inj);
+  let n = months.length - away.months.length;
+  if (away.months.length) tags.push(`${away.why} ${away.months.length}개월 면제`);
+  if (p.birth_date) { const bm = +p.birth_date.slice(5,7); if (months.includes(bm) && !away.months.includes(bm)) { n--; tags.push('생일 월'); } }
+  if (o.restPrev) { const k = Math.min(o.restPrev, Math.max(0,n)); n -= k; tags.push(`지난 분기 휴식 −${o.restPrev}개월`); }
+  return { due: Math.max(0, n) * rate, tags, rate, away: away.months.length };
 }
 const won = n => Number(n||0).toLocaleString('ko-KR') + '원';
 // 내 회비 (로그인 회원)
@@ -6601,26 +6614,28 @@ async function duesMineLoad(){
   const byP = {}; rows.forEach(r=>byP[r.period]=r);
   const now = new Date(), cur = duesPeriodOf(now) < DUES.start ? DUES.start : duesPeriodOf(now);
   const list = duesPeriods().filter(p => byP[p] || p===cur || (p===duesNext(cur) && now >= duesWindow(p)[0])).reverse();
-  const item = p => { const r = byP[p], c = duesCalc(me, p, r?.rest_months||0), due = r ? r.due : c.due, w = duesWindow(p);
+  const inj = (await injLoad().catch(()=>({})))[me.id];
+  const item = p => { const r = byP[p], c = duesCalc(me, p, { restPrev: byP[duesPrev(p)]?.rest_months||0, inj }), due = r ? r.due : c.due, w = duesWindow(p);
+    const why = [...(r ? [] : c.tags.filter(t=>/면제|휴식/.test(t))), ...(r?.rest_months ? [`${r.rest_months}개월 휴식 → 다음 분기 차감`] : [])];
     const st = r?.paid ? `<em class="du-ok">납부 완료${r.paid_at?` · ${+r.paid_at.slice(5,7)}/${+r.paid_at.slice(8,10)}`:''}</em>` : due===0 ? '<em class="du-z">면제</em>' : now < w[0] ? '<em class="du-w">납부 전</em>' : '<em class="du-no">미납</em>';
-    return `<div class="du-row"><div><b>${duesLabel(p)}</b><small>납부 기간 ${w[0].getMonth()+1}/${w[0].getDate()} ~ ${w[1].getMonth()+1}/${w[1].getDate()}${r?.memo?` · ${luEsc(r.memo)}`:''}</small></div><span>${won(due)}</span>${st}</div>`; };
+    return `<div class="du-row"><div><b>${duesLabel(p)}</b><small>납부 기간 ${w[0].getMonth()+1}/${w[0].getDate()} ~ ${w[1].getMonth()+1}/${w[1].getDate()}${why.length?` · ${why.join(' · ')}`:''}${r?.memo?` · ${luEsc(r.memo)}`:''}</small></div><span>${won(due)}</span>${st}</div>`; };
   window._duesMineHtml = `<div class="du-card du-box">${list.map(item).join('')}</div>`;
   const pop = document.getElementById('dues-pop'); if (pop) duesOpen();
   // 메인 배너: 납부 기간인데 아직 안 낸 분기
   const open = duesPeriods().find(p => { const w = duesWindow(p); return now >= w[0] && now <= w[1]; });
   const b = document.getElementById('dues-banner');
-  if (b) { const r = open && byP[open], c = open && duesCalc(me, open, r?.rest_months||0), due = r ? r.due : c?.due;
+  if (b) { const r = open && byP[open], c = open && duesCalc(me, open, { restPrev: byP[duesPrev(open)]?.rest_months||0, inj }), due = r ? r.due : c?.due;
     b.innerHTML = open && !r?.paid && due > 0 ? `<button class="du-banner" onclick="duesOpen()"><span><b>${duesLabel(open).replace(/ \(.*/,'')} 회비 납부 기간이에요</b><small>~ ${duesWindow(open)[1].getMonth()+1}/${duesWindow(open)[1].getDate()}까지 · ${won(due)}</small></span><i>›</i></button>` : ''; }
 }
 // 본인에게 해당되는 회비 기준 한 줄
 function duesMyRule(){
   const p = window._duesMe; if (!p) return '';
   const per = (()=>{ const n = duesPeriodOf(new Date()); return n < DUES.start ? DUES.start : n; })();
-  const c = duesCalc(p, per, 0);
+  const c = duesCalc(p, per, {});
   if (c.tags.includes('담당 면제')) return '담당 업무로 회비가 면제돼요.';
   const kind = c.tags.includes('키퍼') ? '키퍼' : c.tags.includes('20대') ? '20대' : '30대 이상';
   const bd = p.birth_date ? ` · 생일 달(${+p.birth_date.slice(5,7)}월) 면제` : '';
-  return `${kind} 월 ${(c.rate/10000).toString()}만 원 · 분기마다 납부${bd}<br>내역이 다르면 운영진에게 알려주세요.`;
+  return `${kind} 월 ${(c.rate/10000).toString()}만 원 · 분기마다 납부${bd}<br>한 달 쉬면 다음 분기에서 빼고, 장기 휴식·부상 기간은 내지 않아요.<br>내역이 다르면 운영진에게 알려주세요.`;
 }
 // 프로필 > 회비 납부 내역
 function duesOpen(){
@@ -6639,18 +6654,20 @@ async function duesAdminLoad(period){
   const per = duesPeriods(), now = new Date();
   period = period || window._duesP || (per.find(p => { const w = duesWindow(p); return now <= w[1]; }) || per[per.length-1]);
   window._duesP = period;
-  let rows; try { rows = await rpc('dues_admin_list', { p_period: period }); if (!Array.isArray(rows)) throw new Error(rows?.message||'error'); }
+  let rows, prevRows = []; try { [rows, prevRows] = await Promise.all([rpc('dues_admin_list', { p_period: period }), rpc('dues_admin_list', { p_period: duesPrev(period) }).catch(()=>[])]); if (!Array.isArray(rows)) throw new Error(rows?.message||'error'); if (!Array.isArray(prevRows)) prevRows = []; }
   catch(e) { box.innerHTML = '회비 내역을 불러오지 못했어요. supabase/dues.sql 을 실행했는지 확인해 주세요.'; return; }
   const players = (await api('players?select=id,name,number,position,nickname,birth_date,status&order=name.asc').catch(()=>[])).filter(p=>p.status!=='left');
-  const byP = {}; rows.forEach(r=>byP[r.player_id]=r);
-  window._duesRows = { period, players, byP };
-  const L = players.map(p => { const r = byP[p.id], c = duesCalc(p, period, r?.rest_months||0); return { p, r, c, due: r ? r.due : c.due }; });
+  const byP = {}; rows.forEach(r=>byP[r.player_id]=r); const prevP = {}; prevRows.forEach(r=>prevP[r.player_id]=r);
+  const injM = await injLoad().catch(()=>({}));
+  const optsOf = pid => ({ restPrev: prevP[pid]?.rest_months||0, inj: injM[pid] });
+  window._duesRows = { period, players, byP, optsOf };
+  const L = players.map(p => { const r = byP[p.id], c = duesCalc(p, period, optsOf(p.id)); return { p, r, c, due: r ? r.due : c.due }; });
   const need = L.filter(x=>x.due>0), paid = need.filter(x=>x.r?.paid);
   box.innerHTML = `<div class="du-per">${per.map(p=>`<button class="${p===period?'on':''}" onclick="duesAdminLoad('${p}')">${p.replace('-Q','년 ')}분기</button>`).join('')}</div>
     <div class="du-sum"><div><b>${paid.length}<small>/${need.length}명</small></b><span>납부</span></div><div><b>${won(paid.reduce((t,x)=>t+x.due,0))}</b><span>걷은 금액</span></div><div><b>${won(need.reduce((t,x)=>t+x.due,0))}</b><span>예정 금액</span></div></div>
     <div class="du-hint">${duesLabel(period)} · 납부 기간 ${(w=>`${w[0].getMonth()+1}/${w[0].getDate()} ~ ${w[1].getMonth()+1}/${w[1].getDate()}`)(duesWindow(period))}</div>
     ${L.map(x=>`<div class="du-ar${x.r?.paid?' ok':''}">
-      <div class="du-nm" onclick="duesEdit(${x.p.id})"><b>${luEsc(x.p.name)}</b><small>${x.c.tags.join(' · ')}${x.r?.memo?` · ${luEsc(x.r.memo)}`:''}</small></div>
+      <div class="du-nm" onclick="duesEdit(${x.p.id})"><b>${luEsc(x.p.name)}</b><small>${x.c.tags.join(' · ')}${x.r?.rest_months?` · <span class="du-rest">${x.r.rest_months}개월 휴식 → 다음 분기 차감</span>`:''}${x.r?.memo?` · ${luEsc(x.r.memo)}`:''}</small></div>
       <span class="du-amt" onclick="duesEdit(${x.p.id})">${won(x.due)}${x.r && x.r.due!==x.c.due?'<i>수정</i>':''}</span>
       ${x.due>0 ? `<button class="du-tg" onclick="duesToggle(${x.p.id})">${x.r?.paid?`납부 ${x.r.paid_at?+x.r.paid_at.slice(5,7)+'/'+(+x.r.paid_at.slice(8,10)):''}`:'미납'}</button>` : '<span class="du-tg z">면제</span>'}
     </div>`).join('')}
@@ -6658,24 +6675,23 @@ async function duesAdminLoad(period){
 }
 async function duesSave(pid, patch){
   const D = window._duesRows; if (!D) return; const p = D.players.find(x=>x.id===pid), r = D.byP[pid] || {};
-  const rest = patch.rest ?? r.rest_months ?? 0, c = duesCalc(p, D.period, rest);
-  const due = patch.due ?? (patch.rest!=null ? c.due : (r.due ?? c.due));
+  const rest = patch.rest ?? r.rest_months ?? 0, c = duesCalc(p, D.period, D.optsOf(pid));
+  const due = patch.due ?? r.due ?? c.due;
   try { await rpc('dues_admin_set', { p_player: pid, p_period: D.period, p_due: due, p_paid: patch.paid ?? r.paid ?? false, p_paid_at: patch.paid_at ?? r.paid_at ?? null, p_rest: rest, p_memo: patch.memo ?? r.memo ?? null }); }
   catch(e) { alert('저장하지 못했어요: ' + (e.message||e)); }
   duesAdminLoad(D.period);
 }
 function duesToggle(pid){ const r = window._duesRows?.byP[pid]; duesSave(pid, { paid: !r?.paid, paid_at: null }); }
 function duesEdit(pid){
-  const D = window._duesRows; const p = D.players.find(x=>x.id===pid), r = D.byP[pid] || {}, c = duesCalc(p, D.period, r.rest_months||0);
-  const rest = prompt(`${p.name} · ${duesLabel(D.period)}\n긴급 휴식으로 차감할 개월 수 (0이면 없음)`, String(r.rest_months||0)); if (rest===null) return;
-  const c2 = duesCalc(p, D.period, Math.max(0, parseInt(rest)||0));
-  const due = prompt(`낼 금액 (원)\n자동 계산: ${won(c2.due)} (${c2.tags.join(' · ')})`, String(r.due!=null && (parseInt(rest)||0)===(r.rest_months||0) ? r.due : c2.due)); if (due===null) return;
+  const D = window._duesRows; const p = D.players.find(x=>x.id===pid), r = D.byP[pid] || {}, c = duesCalc(p, D.period, D.optsOf(pid));
+  const due = prompt(`${p.name} · ${duesLabel(D.period)}\n낼 금액 (원)\n자동 계산: ${won(c.due)} (${c.tags.join(' · ')})`, String(r.due ?? c.due)); if (due===null) return;
+  const rest = prompt(`이번 분기에 한 달가량 못 나오는 긴급 휴식 개월 수\n(다음 분기 회비에서 빠져요. 없으면 0)`, String(r.rest_months||0)); if (rest===null) return;
   const memo = prompt('메모 (없으면 비워두세요)', r.memo||''); if (memo===null) return;
   duesSave(pid, { rest: Math.max(0, parseInt(rest)||0), due: Math.max(0, parseInt(String(due).replace(/[^0-9]/g,''))||0), memo });
 }
 function duesCopyUnpaid(){
   const D = window._duesRows; if (!D) return;
-  const L = D.players.map(p=>{ const r = D.byP[p.id], c = duesCalc(p, D.period, r?.rest_months||0); return { p, r, due: r ? r.due : c.due }; }).filter(x=>x.due>0 && !x.r?.paid);
+  const L = D.players.map(p=>{ const r = D.byP[p.id], c = duesCalc(p, D.period, D.optsOf(p.id)); return { p, r, due: r ? r.due : c.due }; }).filter(x=>x.due>0 && !x.r?.paid);
   const txt = `[${duesLabel(D.period)} 회비 미납 ${L.length}명]\n` + L.map(x=>`${x.p.name} ${won(x.due)}`).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(()=>alert('미납자 명단을 복사했어요'), ()=>prompt('복사해서 쓰세요', txt));
 }
