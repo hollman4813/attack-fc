@@ -6772,7 +6772,7 @@ async function visitAdminLoad(){
     window._visits = v; vcFill();
     const max = Math.max(1, ...rows.map(r=>Number(r.visitors)));
     const sum7 = rows.slice(-7).reduce((t,r)=>t+Number(r.visitors),0);
-    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}</b><span>오늘 방문자</span></div><div><b>${f(v.today_hits)}</b><span>오늘 방문</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문자</span></div></div>
+    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}</b><span>오늘 방문자</span></div><div><b>${f(v.today_hits)}</b><span>오늘 접속 횟수</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문자</span></div></div>
       <div class="vs-bars">${rows.map(r=>`<i title="${r.day} · ${r.visitors}명 · ${r.hits}회" style="height:${Math.max(2, Math.round(r.visitors/max*60))}px"></i>`).join('')}</div>
       <div class="vs-ax"><span>${rows[0]?.day?.slice(5).replace('-','/')}</span><span>최근 30일 방문자 (기기 기준, 하루 1회)</span><span>오늘</span></div>`;
   } catch(e) { box.innerHTML = '방문 통계를 불러오지 못했어요. supabase/visits.sql 을 실행했는지 확인해 주세요.'; }
