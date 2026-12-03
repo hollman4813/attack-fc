@@ -679,6 +679,9 @@
   .ov-copy small.vc:empty,.ab-foot small.vc:empty{display:none}
   .ov-copy small.vc,.ab-foot small.vc{font-variant-numeric:tabular-nums;opacity:.5;font-size:8.5px;letter-spacing:.08em;margin-top:3px}
   /* 회비 */
+  .du-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:2px 16px}
+  .du-menu{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:12px;padding:15px 16px;background:#fff;border:1px solid var(--border);border-radius:12px;font:inherit;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;text-align:left}
+  .du-menu i{font-style:normal;font-size:20px;color:var(--muted)}
   .du-card .du-row{display:flex;align-items:center;gap:10px;padding:10px 0}
   .du-card .du-row+.du-row{border-top:1px solid #eef1f5}
   .du-row>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -6376,7 +6379,6 @@ function mrRender(){
       <div class="tc-stats n4">${[[GP,'출전'],[G,'득점'],[A,'도움'],[MOM,'MOM']].map(([v,l])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     </div>
     <div style="display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px">${pill(currentSeasonId, currentSeasonName)}${seasons.filter(s=>s!==currentSeasonId).map(s=>pill(s,'시즌 '+s)).join('')}${pill('all','통산')}</div>
-    <div id="mr-dues">${window._duesMineHtml||''}</div>
     ${GP ? `<div class="rs">
     ${apMix}
     ${rtCard}
@@ -6433,6 +6435,7 @@ async function profileOpen(){
       ${row('입단일', p ? fmt(p.join_date) : '-')}
       ${row('카카오 닉네임', myMember.kakao_nickname)}
     </div>
+    ${p ? `<button onclick="duesOpen()" class="du-menu"><span>회비 납부 내역</span><i>›</i></button>` : ''}
     <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:12px 4px 24px">프로필 정보는 읽기 전용이에요. 수정이 필요하면 운영진에게 요청해 주세요.</div>
   </div>`;
   ov.insertAdjacentHTML('beforeend', COPY_HTML);
@@ -6591,7 +6594,6 @@ function duesCalc(p, period, rest){
 const won = n => Number(n||0).toLocaleString('ko-KR') + '원';
 // 내 회비 (로그인 회원)
 async function duesMineLoad(){
-  const box = () => document.getElementById('mr-dues');
   if (!myMember || !myMember.player_id || myMember.role==='pending') { window._duesMineHtml = ''; document.getElementById('dues-banner').innerHTML = ''; return; }
   let rows = []; try { rows = await rpc('dues_mine', {}); if (!Array.isArray(rows)) rows = []; } catch(e) { rows = []; }
   const me = (await api(`players?select=id,name,number,position,nickname,birth_date&id=eq.${myMember.player_id}`).catch(()=>[]))[0]; if (!me) return;
@@ -6601,13 +6603,24 @@ async function duesMineLoad(){
   const item = p => { const r = byP[p], c = duesCalc(me, p, r?.rest_months||0), due = r ? r.due : c.due, w = duesWindow(p);
     const st = r?.paid ? `<em class="du-ok">납부 완료${r.paid_at?` · ${+r.paid_at.slice(5,7)}/${+r.paid_at.slice(8,10)}`:''}</em>` : due===0 ? '<em class="du-z">면제</em>' : now < w[0] ? '<em class="du-w">납부 전</em>' : '<em class="du-no">미납</em>';
     return `<div class="du-row"><div><b>${duesLabel(p)}</b><small>납부 기간 ${w[0].getMonth()+1}/${w[0].getDate()} ~ ${w[1].getMonth()+1}/${w[1].getDate()}${r?.memo?` · ${luEsc(r.memo)}`:''}</small></div><span>${won(due)}</span>${st}</div>`; };
-  window._duesMineHtml = `<section class="rs-sec du-card"><h3 class="rs-ttl">내 회비</h3>${list.map(item).join('')}</section>`;
-  if (box()) box().innerHTML = window._duesMineHtml;
+  window._duesMineHtml = `<div class="du-card du-box">${list.map(item).join('')}</div>`;
+  const pop = document.getElementById('dues-pop'); if (pop) duesOpen();
   // 메인 배너: 납부 기간인데 아직 안 낸 분기
   const open = duesPeriods().find(p => { const w = duesWindow(p); return now >= w[0] && now <= w[1]; });
   const b = document.getElementById('dues-banner');
   if (b) { const r = open && byP[open], c = open && duesCalc(me, open, r?.rest_months||0), due = r ? r.due : c?.due;
-    b.innerHTML = open && !r?.paid && due > 0 ? `<button class="du-banner" onclick="myRecordOpen()"><span><b>${duesLabel(open).replace(/ \(.*/,'')} 회비 납부 기간이에요</b><small>~ ${duesWindow(open)[1].getMonth()+1}/${duesWindow(open)[1].getDate()}까지 · ${won(due)}</small></span><i>›</i></button>` : ''; }
+    b.innerHTML = open && !r?.paid && due > 0 ? `<button class="du-banner" onclick="duesOpen()"><span><b>${duesLabel(open).replace(/ \(.*/,'')} 회비 납부 기간이에요</b><small>~ ${duesWindow(open)[1].getMonth()+1}/${duesWindow(open)[1].getDate()}까지 · ${won(due)}</small></span><i>›</i></button>` : ''; }
+}
+// 프로필 > 회비 납부 내역
+function duesOpen(){
+  let ov = document.getElementById('dues-pop');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'dues-pop'; ov.className = 'mem-ov'; ov.style.cssText = 'z-index:9700;background:var(--bg)'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div style="max-width:420px;margin:0 auto;padding-bottom:40px">
+    <button onclick="document.getElementById('dues-pop').remove()" style="background:none;border:none;color:var(--skyblue);font:inherit;font-size:14px;padding:6px 0;cursor:pointer">← 닫기</button>
+    <div style="font-size:18px;font-weight:800;margin:10px 0 14px">회비 납부 내역</div>
+    ${window._duesMineHtml || '<div class="du-card du-box" style="color:var(--muted);font-size:13px;padding:16px">불러오는 중...</div>'}
+    <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:12px 4px">분기마다 내요 · 20대 월 1.5만 원, 30대 이상 월 2만 원, 키퍼 월 1만 원 · 생일 있는 달은 면제<br>납부 확인은 운영진이 해요. 내역이 다르면 운영진에게 알려주세요.</div>
+  </div>`;
 }
 // 관리자: 분기별 납부 현황
 async function duesAdminLoad(period){
