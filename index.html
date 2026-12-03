@@ -711,6 +711,7 @@
   .vs-top{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
   .vs-top div{background:#f4f7fb;border-radius:10px;padding:10px 6px;text-align:center}
   .vs-top b{display:block;font-family:'Teko','Noto Sans KR',sans-serif;font-size:26px;font-weight:600;line-height:.9;color:var(--team-deep)}
+  .vs-top b small{font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;margin-left:2px;color:var(--muted)}
   .vs-top span{font-size:10.5px;color:var(--muted)}
   .vs-bars{display:flex;align-items:flex-end;gap:2px;height:62px;border-bottom:1px solid var(--border)}
   .vs-bars i{flex:1;background:#9fb3cf;border-radius:2px 2px 0 0}
@@ -6772,9 +6773,9 @@ async function visitAdminLoad(){
     window._visits = v; vcFill();
     const max = Math.max(1, ...rows.map(r=>Number(r.visitors)));
     const sum7 = rows.slice(-7).reduce((t,r)=>t+Number(r.visitors),0);
-    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}</b><span>오늘 방문</span></div><div><b>${f(sum7)}</b><span>최근 7일</span></div><div><b>${f(v.total_visitors)}</b><span>전체 방문</span></div></div>
+    box.innerHTML = `<div class="vs-top"><div><b>${f(v.today_visitors)}<small>회</small></b><span>오늘 출석</span></div><div><b>${f(sum7)}<small>회</small></b><span>최근 7일 출석</span></div><div><b>${f(v.total_visitors)}<small>회</small></b><span>누적 출석</span></div></div>
       <div class="vs-bars">${rows.map(r=>`<i title="${r.day} · ${r.visitors}명 · ${r.hits}회" style="height:${Math.max(2, Math.round(r.visitors/max*60))}px"></i>`).join('')}</div>
-      <div class="vs-ax"><span>${rows[0]?.day?.slice(5).replace('-','/')}</span><span>최근 30일 방문자 (기기 기준, 하루 1회)</span><span>오늘</span></div>`;
+      <div class="vs-ax"><span>${rows[0]?.day?.slice(5).replace('-','/')}</span><span>최근 30일 출석 (기기당 하루 1회)</span><span>오늘</span></div>`;
   } catch(e) { box.innerHTML = '방문 통계를 불러오지 못했어요. supabase/visits.sql 을 실행했는지 확인해 주세요.'; }
 }
 async function memAdminLoad(){
