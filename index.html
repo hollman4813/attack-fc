@@ -1274,6 +1274,14 @@
   .lu-warn{background:#fff7e0;border:1px solid #f0d58a;color:#7a5a00;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5}
   .adm-btn{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 10px;border-radius:16px;background:#fff3e0;border:1px solid #ffc27a;color:#d35400;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;gap:4px;flex:none}
   .adm-hide{display:none!important}
+  .adm-nav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-16px -12px 14px;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .adm-nav::-webkit-scrollbar{display:none}
+  .adm-fold{display:none!important}
+  .adm-h{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:4px 2px}
+  .adm-h::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s}
+  .adm-h.open::after{transform:rotate(-135deg);margin-bottom:-2px}
+  .adm-nav button{flex:none;border:0;font:inherit;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;background:#fff;color:var(--muted);box-shadow:inset 0 0 0 1px var(--border);cursor:pointer}
+  .adm-nav button.on{background:var(--team-navy);color:#fff;box-shadow:none}
   .kakao-btn{display:inline-flex;align-items:center;gap:6px;background:#FEE500;color:#191919;border:none;border-radius:18px;height:34px;padding:0 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .acct-chip{display:inline-flex;align-items:center;gap:5px;max-width:132px;white-space:nowrap;background:rgba(255,255,255,0.14);color:#fff;border:none;border-radius:18px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
   .acct-st{font-size:10px;padding:2px 7px;border-radius:9px;background:#FEE500;color:#191919;font-weight:700}
@@ -1874,9 +1882,11 @@
       <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:4px">ATTACK FC 데이터 관리</div>
     </div>
     <div style="padding:16px 12px">
+      <div class="adm-nav" id="adm-nav"></div>
 
       <!-- 포메이션 -->
 
+      <div class="adm-grp" data-g="news">
       <!-- NEWS 관리 -->
       <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">어택 소식 관리</div>
       <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
@@ -1884,18 +1894,27 @@
         <div id="a-news-list" style="margin-top:12px"></div>
       </div>
 
-      <!-- 회원 관리 -->
+
+      </div>
+      <div class="adm-grp" data-g="dues">
       <!-- 회비 관리 -->
       <div id="a-card-dues" style="scroll-margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">회비 관리</div>
       <div class="card" style="margin-bottom:16px"><div id="a-dues" style="padding:12px;font-size:13px;color:var(--muted)">로딩 중...</div></div>
 
+      </div>
+      <div class="adm-grp" data-g="member">
+      <!-- 회원 관리 -->
       <div id="a-card-members" style="scroll-margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">회원 관리 (카카오 가입)</div>
       <div class="card" style="margin-bottom:16px"><div id="a-members" style="padding:12px;font-size:13px;color:var(--muted)">로딩 중...</div></div>
 
+      </div>
+      <div class="adm-grp" data-g="stats">
       <!-- 방문 통계 -->
       <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">방문 통계</div>
       <div class="card" style="margin-bottom:16px"><div id="a-visits" style="padding:14px;font-size:13px;color:var(--muted)">로딩 중...</div></div>
 
+      </div>
+      <div class="adm-grp" data-g="match">
       <!-- 참석 관리 -->
       <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">참석 관리</div>
       <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
@@ -2082,6 +2101,8 @@
         <button onclick="updateMatch()" style="width:100%;padding:10px;background:var(--skyblue);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">경기 정보 저장</button>
       </div>
 
+      </div>
+      <div class="adm-grp" data-g="player">
       <!-- 선수 등록 -->
       <div id="a-card-addplayer" style="scroll-margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">선수 등록</div>
       <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
@@ -2254,6 +2275,8 @@
         <button onclick="updatePlayer()" style="width:100%;padding:10px;background:var(--skyblue);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">정보 저장</button>
       </div>
 
+      </div>
+      <div class="adm-grp" data-g="place">
       <!-- 운동장 등록/수정 -->
       <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">운동장 등록/수정</div>
       <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
@@ -2328,6 +2351,8 @@
         <button onclick="saveOpponent()" style="width:100%;padding:10px;background:var(--skyblue);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">팀 저장</button>
       </div>
 
+      </div>
+      <div class="adm-grp" data-g="player">
       <!-- 선수 탈퇴 -->
       <div style="font-size:12px;font-weight:700;color:var(--lose);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">선수 탈퇴</div>
       <div style="background:#fff;border:1px solid #ffcdd2;border-radius:10px;padding:16px;margin-bottom:16px">
@@ -2341,6 +2366,7 @@
           탈퇴하면 스쿼드·참석 명단에서 빠지고, 사진·생일·지역·별명과 카카오 연결 계정이 삭제돼요.<br>이름·등번호와 경기 기록은 팀 기록으로 남아요. 되돌리려면 선수 정보 수정에서 상태를 '정상'으로 바꾸세요.
         </div>
         <button onclick="deletePlayer()" style="width:100%;padding:10px;background:var(--lose);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">선수 탈퇴 처리</button>
+      </div>
       </div>
     </div>
   </div>
@@ -4165,7 +4191,10 @@ async function admOpen(anchor, setup){
   await showAdminPage();
   const el = document.getElementById(anchor);
   if(el){ // 해당 카드만 보이게 (나머지 관리 항목은 숨김)
+    const grp = el.closest('.adm-grp'); if (grp) admTab(grp.dataset.g, true);
+    document.getElementById('adm-nav')?.classList.add('adm-hide');
     const keep = [el, el.nextElementSibling];
+    el.classList.add('open'); el.nextElementSibling?.classList.remove('adm-fold');
     [...el.parentElement.children].forEach(c=>{ if(!keep.includes(c)) c.classList.add('adm-hide'); });
   }
   if(setup) { try{ setup(); }catch(e){ console.error(e); } }
@@ -4290,9 +4319,29 @@ function toggleAdmin() {
   }
 }
 
+// 관리 화면: 항목 제목을 눌러 접고 펴기 (탭마다 첫 항목만 펼침)
+function admFoldInit(){
+  document.querySelectorAll('#admin-page .adm-grp').forEach(g => {
+    const hs = [...g.children].filter(c => /uppercase/.test(c.getAttribute('style')||'') && c.nextElementSibling);
+    hs.forEach((h,i) => { if (h.classList.contains('adm-h')) return;
+      h.classList.add('adm-h'); h.onclick = () => { const open = h.classList.toggle('open'); h.nextElementSibling.classList.toggle('adm-fold', !open); };
+      const open = i===0 || hs.length===1; h.classList.toggle('open', open); h.nextElementSibling.classList.toggle('adm-fold', !open); });
+  });
+}
+// 관리 화면: 위쪽 탭으로 한 묶음씩만 보여줌
+const ADM_TABS = [['match','경기'],['player','선수'],['member','회원'],['dues','회비'],['news','소식'],['stats','방문'],['place','구장·상대']];
+function admTab(k, noSave){
+  if (!ADM_TABS.some(t=>t[0]===k)) k = 'match';
+  const nav = document.getElementById('adm-nav');
+  if (nav) nav.innerHTML = ADM_TABS.map(([g,t])=>`<button class="${g===k?'on':''}" onclick="admTab('${g}')">${t}</button>`).join('');
+  document.querySelectorAll('#admin-page .adm-grp').forEach(d=>d.hidden = d.dataset.g!==k);
+  admFoldInit();
+  if (!noSave) { try { localStorage.setItem('attack_admtab', k); } catch(e) {} window.scrollTo(0,0); }
+}
 async function showAdminPage() {
   history.pushState({ page: 'admin' }, '');
   document.querySelectorAll('#admin-page .adm-hide').forEach(c=>c.classList.remove('adm-hide'));
+  { let k = 'match'; try { k = localStorage.getItem('attack_admtab') || 'match'; } catch(e) {} admTab(k, true); }
   document.getElementById('team-hero-header').style.display = 'none';
   ['home','match-detail','player-detail','admin-page'].forEach(id=>{
     const el = document.getElementById(id);
