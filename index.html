@@ -704,7 +704,7 @@
   .du-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;cursor:pointer}
   .du-nm b{font-size:14px;color:var(--text)}.du-nm small{font-size:11px;color:var(--muted)}
   .du-amt{font-size:13px;font-weight:800;color:var(--team-deep);cursor:pointer;font-variant-numeric:tabular-nums;text-align:right}
-  .du-rest{color:#1565c0;font-weight:700}
+  .du-rest{color:#1565c0!important;font-weight:700!important;font-size:inherit!important}
   .du-amt i{display:block;font-style:normal;font-size:10px;color:#e65100}
   .du-tg{border:0;cursor:pointer;font-family:inherit;min-width:64px;text-align:center;background:#fdecec;color:#c62828}
   .du-ar.ok .du-tg{background:#e8f5e9;color:#2e7d32}.du-tg.z{background:#f1f4f8;color:#7a8699;cursor:default}
@@ -6599,9 +6599,9 @@ function duesCalc(p, period, o){
   else { rate = DUES.adult; tags.push('생일 미입력'); }
   const away = duesAway(p, period, o.inj);
   let n = months.length - away.months.length;
-  if (away.months.length) tags.push(`${away.why} ${away.months.length}개월 면제`);
-  if (p.birth_date) { const bm = +p.birth_date.slice(5,7); if (months.includes(bm) && !away.months.includes(bm)) { n--; tags.push('생일 월'); } }
-  if (o.restPrev) { const k = Math.min(o.restPrev, Math.max(0,n)); n -= k; tags.push(`지난 분기 휴식 −${o.restPrev}개월`); }
+  if (away.months.length) tags.push(`${away.why.replace(' ','')} −${away.months.length}달`);
+  if (p.birth_date) { const bm = +p.birth_date.slice(5,7); if (months.includes(bm) && !away.months.includes(bm)) { n--; tags.push('생일 −1달'); } }
+  if (o.restPrev) { const k = Math.min(o.restPrev, Math.max(0,n)); n -= k; tags.push(`휴식 −${o.restPrev}달`); }
   return { due: Math.max(0, n) * rate, tags, rate, away: away.months.length };
 }
 const won = n => Number(n||0).toLocaleString('ko-KR') + '원';
@@ -6616,9 +6616,9 @@ async function duesMineLoad(){
   const list = duesPeriods().filter(p => byP[p] || p===cur || (p===duesNext(cur) && now >= duesWindow(p)[0])).reverse();
   const inj = (await injLoad().catch(()=>({})))[me.id];
   const item = p => { const r = byP[p], c = duesCalc(me, p, { restPrev: byP[duesPrev(p)]?.rest_months||0, inj }), due = r ? r.due : c.due, w = duesWindow(p);
-    const why = [...(r ? [] : c.tags.filter(t=>/면제|휴식/.test(t))), ...(r?.rest_months ? [`${r.rest_months}개월 휴식 → 다음 분기 차감`] : [])];
+    const why = [...(r ? [] : c.tags.filter(t=>/−/.test(t))), ...(r?.rest_months ? [`휴식 신청 ${r.rest_months}달`] : [])];
     const st = r?.paid ? `<em class="du-ok">납부 완료${r.paid_at?` · ${+r.paid_at.slice(5,7)}/${+r.paid_at.slice(8,10)}`:''}</em>` : due===0 ? '<em class="du-z">면제</em>' : now < w[0] ? '<em class="du-w">납부 전</em>' : '<em class="du-no">미납</em>';
-    return `<div class="du-row"><div><b>${duesLabel(p)}</b><small>납부 기간 ${w[0].getMonth()+1}/${w[0].getDate()} ~ ${w[1].getMonth()+1}/${w[1].getDate()}${why.length?` · ${why.join(' · ')}`:''}${r?.memo?` · ${luEsc(r.memo)}`:''}</small></div><span>${won(due)}</span>${st}</div>`; };
+    return `<div class="du-row"><div><b>${duesLabel(p)}</b><small>${[r?.paid ? '' : `~${w[1].getMonth()+1}/${w[1].getDate()}까지`, ...why].filter(Boolean).join(' · ')}</small></div><span>${won(due)}</span>${st}</div>`; };
   window._duesMineHtml = `<div class="du-card du-box">${list.map(item).join('')}</div>`;
   const pop = document.getElementById('dues-pop'); if (pop) duesOpen();
   // 메인 배너: 납부 기간인데 아직 안 낸 분기
@@ -6632,10 +6632,10 @@ function duesMyRule(){
   const p = window._duesMe; if (!p) return '';
   const per = (()=>{ const n = duesPeriodOf(new Date()); return n < DUES.start ? DUES.start : n; })();
   const c = duesCalc(p, per, {});
-  if (c.tags.includes('담당 면제')) return '담당 업무로 회비가 면제돼요.';
+  if (c.tags.includes('담당 면제')) return '담당 업무로 면제';
   const kind = c.tags.includes('키퍼') ? '키퍼' : c.tags.includes('20대') ? '20대' : '30대 이상';
-  const bd = p.birth_date ? ` · 생일 달(${+p.birth_date.slice(5,7)}월) 면제` : '';
-  return `${kind} 월 ${(c.rate/10000).toString()}만 원 · 분기마다 납부${bd}<br>한 달 쉬면 다음 분기에서 빼고, 장기 휴식·부상 기간은 내지 않아요.<br>내역이 다르면 운영진에게 알려주세요.`;
+  const bd = p.birth_date ? ` · ${+p.birth_date.slice(5,7)}월 생일 면제` : '';
+  return `${kind} 월 ${(c.rate/10000).toString()}만 원${bd}`;
 }
 // 프로필 > 회비 납부 내역
 function duesOpen(){
@@ -6667,7 +6667,7 @@ async function duesAdminLoad(period){
     <div class="du-sum"><div><b>${paid.length}<small>/${need.length}명</small></b><span>납부</span></div><div><b>${won(paid.reduce((t,x)=>t+x.due,0))}</b><span>걷은 금액</span></div><div><b>${won(need.reduce((t,x)=>t+x.due,0))}</b><span>예정 금액</span></div></div>
     <div class="du-hint">${duesLabel(period)} · 납부 기간 ${(w=>`${w[0].getMonth()+1}/${w[0].getDate()} ~ ${w[1].getMonth()+1}/${w[1].getDate()}`)(duesWindow(period))}</div>
     ${L.map(x=>`<div class="du-ar${x.r?.paid?' ok':''}">
-      <div class="du-nm" onclick="duesEdit(${x.p.id})"><b>${luEsc(x.p.name)}</b><small>${x.c.tags.join(' · ')}${x.r?.rest_months?` · <span class="du-rest">${x.r.rest_months}개월 휴식 → 다음 분기 차감</span>`:''}${x.r?.memo?` · ${luEsc(x.r.memo)}`:''}</small></div>
+      <div class="du-nm" onclick="duesEdit(${x.p.id})"><b>${luEsc(x.p.name)}</b><small>${x.c.tags.join(' · ')}${x.r?.rest_months?` · <span class="du-rest">휴식 신청 ${x.r.rest_months}달</span>`:''}${x.r?.memo?` · ${luEsc(x.r.memo)}`:''}</small></div>
       <span class="du-amt" onclick="duesEdit(${x.p.id})">${won(x.due)}${x.r && x.r.due!==x.c.due?'<i>수정</i>':''}</span>
       ${x.due>0 ? `<button class="du-tg" onclick="duesToggle(${x.p.id})">${x.r?.paid?`납부 ${x.r.paid_at?+x.r.paid_at.slice(5,7)+'/'+(+x.r.paid_at.slice(8,10)):''}`:'미납'}</button>` : '<span class="du-tg z">면제</span>'}
     </div>`).join('')}
