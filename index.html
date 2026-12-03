@@ -6598,6 +6598,7 @@ async function duesMineLoad(){
   if (!myMember || !myMember.player_id || myMember.role==='pending') { window._duesMineHtml = ''; document.getElementById('dues-banner').innerHTML = ''; return; }
   let rows = []; try { rows = await rpc('dues_mine', {}); if (!Array.isArray(rows)) rows = []; } catch(e) { rows = []; }
   const me = (await api(`players?select=id,name,number,position,nickname,birth_date&id=eq.${myMember.player_id}`).catch(()=>[]))[0]; if (!me) return;
+  window._duesMe = me;
   const byP = {}; rows.forEach(r=>byP[r.period]=r);
   const now = new Date(), cur = duesPeriodOf(now) < DUES.start ? DUES.start : duesPeriodOf(now);
   const list = duesPeriods().filter(p => byP[p] || p===cur || (p===duesNext(cur) && now >= duesWindow(p)[0])).reverse();
@@ -6612,6 +6613,16 @@ async function duesMineLoad(){
   if (b) { const r = open && byP[open], c = open && duesCalc(me, open, r?.rest_months||0), due = r ? r.due : c?.due;
     b.innerHTML = open && !r?.paid && due > 0 ? `<button class="du-banner" onclick="duesOpen()"><span><b>${duesLabel(open).replace(/ \(.*/,'')} 회비 납부 기간이에요</b><small>~ ${duesWindow(open)[1].getMonth()+1}/${duesWindow(open)[1].getDate()}까지 · ${won(due)}</small></span><i>›</i></button>` : ''; }
 }
+// 본인에게 해당되는 회비 기준 한 줄
+function duesMyRule(){
+  const p = window._duesMe; if (!p) return '';
+  const per = (()=>{ const n = duesPeriodOf(new Date()); return n < DUES.start ? DUES.start : n; })();
+  const c = duesCalc(p, per, 0);
+  if (c.tags.includes('담당 면제')) return '담당 업무로 회비가 면제돼요.';
+  const kind = c.tags.includes('키퍼') ? '키퍼' : c.tags.includes('20대') ? '20대' : '30대 이상';
+  const bd = p.birth_date ? ` · 생일 달(${+p.birth_date.slice(5,7)}월) 면제` : '';
+  return `${kind} 월 ${(c.rate/10000).toString()}만 원 · 분기마다 납부${bd}<br>내역이 다르면 운영진에게 알려주세요.`;
+}
 // 프로필 > 회비 납부 내역
 function duesOpen(){
   let ov = document.getElementById('dues-pop');
@@ -6620,7 +6631,7 @@ function duesOpen(){
     <button onclick="document.getElementById('dues-pop').remove()" style="background:none;border:none;color:var(--skyblue);font:inherit;font-size:14px;padding:6px 0;cursor:pointer">← 닫기</button>
     <div style="font-size:18px;font-weight:800;margin:10px 0 14px">회비 납부 내역</div>
     ${window._duesMineHtml || '<div class="du-card du-box" style="color:var(--muted);font-size:13px;padding:16px">불러오는 중...</div>'}
-    <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:12px 4px">분기마다 내요 · 20대 월 1.5만 원, 30대 이상 월 2만 원, 키퍼 월 1만 원 · 생일 있는 달은 면제<br>납부 확인은 운영진이 해요. 내역이 다르면 운영진에게 알려주세요.</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:12px 4px">${duesMyRule()}</div>
   </div>`;
 }
 // 관리자: 분기별 납부 현황
