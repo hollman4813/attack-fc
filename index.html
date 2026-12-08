@@ -6650,7 +6650,9 @@ function duesCalc(p, period, o){
   const away = duesAway(p, period, o.inj);
   let n = months.length - away.months.length;
   if (away.months.length) tags.push(`${away.why.replace(' ','')} −${away.months.length}달`);
-  if (p.birth_date) { const bm = +p.birth_date.slice(5,7); if (months.includes(bm) && !away.months.includes(bm)) { n--; tags.push('생일 −1달'); } }
+  // 생일 달 면제: 분기(달력 3개월) 안에 생일 달이 있으면 1달 뺌. 2027년 1분기는 2~3월만 내지만 1월생도 똑같이 면제
+  if (p.birth_date) { const bm = +p.birth_date.slice(5,7), q = +period.slice(-1), cal = [1,2,3].map(x=>x+(q-1)*3);
+    if (cal.includes(bm) && !away.months.includes(bm) && n > 0) { n--; tags.push('생일 −1달'); } }
   if (o.restPrev) { const k = Math.min(o.restPrev, Math.max(0,n)); n -= k; tags.push(`휴식 −${o.restPrev}달`); }
   return { due: Math.max(0, n) * rate, tags, rate, away: away.months.length };
 }
