@@ -2403,7 +2403,7 @@ function authSave(sess){
   try { sess ? localStorage.setItem(AUTH_KEY, JSON.stringify(sess)) : localStorage.removeItem(AUTH_KEY); } catch(e) {}
 }
 function authValid(){ return !!(authSession && authSession.access_token && authSession.expires_at > Date.now()/1000 + 20); }
-// 회원 정보(members)와 RPC 호출에만 로그인 토큰을 실음. 그 외 기존 테이블은 테스트 기간 동안 익명 키 그대로 (RLS 정책이 anon 전용이어도 안 사라지게)
+// 로그인 상태면 회원 정보·RPC와 모든 저장(쓰기) 요청에 로그인 토큰을 실음. 읽기는 익명 키 (DB 규칙: 읽기 공개, 쓰기는 관리자·운영진)
 const _rawFetch = window.fetch.bind(window);
 /* ── 저장 중 표시: 쓰기 요청(POST/PATCH/PUT/DELETE)이 도는 동안 화면 가운데 '저장 중' + 누른 버튼에 스피너·중복 클릭 막기 ── */
 const _busy = { n:0, btns:new Set() };
@@ -2429,15 +2429,18 @@ function busyEnd(){
 }
 window.fetch = (u, o) => {
   const m = String((o && o.method) || 'GET').toUpperCase();
-  if (m !== 'GET' && m !== 'HEAD' && String(u).startsWith(SUPA_URL) && !String(u).includes('/auth/v1/token')) {
+  if (m !== 'GET' && m !== 'HEAD' && String(u).startsWith(SUPA_URL) && !String(u).includes('/auth/v1/')) {
     busyStart(m);
-    return _fetchAuth(u, o).finally(busyEnd);
+    // 저장·수정·삭제는 로그인 토큰으로 (DB 규칙: 쓰기는 관리자·운영진만). 만료 직전이면 먼저 갱신
+    return authEnsure().catch(()=>{}).then(()=>_fetchAuth(u, o)).finally(busyEnd);
   }
   return _fetchAuth(u, o);
 };
 function _fetchAuth(u, o){
   try {
-    if (authValid() && /^\/rest\/v1\/(members|rpc\/)/.test(String(u).slice(SUPA_URL.length)) && String(u).startsWith(SUPA_URL) && o && o.headers && o.headers.Authorization === `Bearer ${SUPA_KEY}`) {
+    const path = String(u).slice(SUPA_URL.length), m = String((o && o.method) || 'GET').toUpperCase();
+    const write = m !== 'GET' && m !== 'HEAD' && /^\/(rest|storage)\/v1\//.test(path);
+    if (authValid() && String(u).startsWith(SUPA_URL) && (write || /^\/rest\/v1\/(members|rpc\/)/.test(path)) && o && o.headers && o.headers.Authorization === `Bearer ${SUPA_KEY}`) {
       o = { ...o, headers: { ...o.headers, Authorization: `Bearer ${authSession.access_token}` } };
     }
   } catch(e) {}
@@ -4155,7 +4158,6 @@ loaded['overview'] = true;
 setTimeout(authInit, 0);  // 스크립트 전체가 로드된 뒤 실행
 
 /* ── 관리자 모드 ── */
-const ADMIN_PW = 'attack12#';
 let isAdmin = false;
 let allPlayers = [];
 function admIcon(icon, onclick, title, label){
@@ -4206,7 +4208,7 @@ function admEditMatch(id){ admOpen('a-card-editmatch', ()=>{ document.getElement
 function admAddPlayer(){ admOpen('a-card-addplayer'); }
 function admEditPlayer(id){ admOpen('a-card-editplayer', ()=>{ document.getElementById('ep-select').value = id; loadEditPlayer(); }); }
 
-// 숨은 관리자 진입: 엠블럼 5번 연속 탭 → 비밀번호
+// 숨은 관리자 진입: 엠블럼 5번 연속 탭 → 관리자 계정이면 관리 화면
 let _admTaps = 0, _admTapT = 0;
 function admSecretTap(){
   const now = Date.now(); _admTaps = (now - _admTapT < 600) ? _admTaps + 1 : 1; _admTapT = now;
@@ -4296,28 +4298,21 @@ async function aboutOpen(){
   requestAnimationFrame(()=>ov.classList.add('on'));
 }
 function aboutClose(){ const ov = document.getElementById('about-pop'); document.documentElement.style.overflow = ''; if (ov) { ov.classList.remove('on'); setTimeout(()=>ov.remove(), 250); } }
+// 관리자 진입: 비밀번호 대신 카카오 관리자 계정으로만 (비밀번호는 앱 코드에 보여서 없앰)
+function admNeedLogin(msg){
+  alert(msg || '관리자 기능은 카카오로 로그인한 관리자 계정에서만 쓸 수 있어요.');
+  if (!(typeof authSession!=='undefined' && authSession)) { try { gateRender(); } catch(e) {} }
+}
 function openAdminTab(btn) {
   if (isAdmin) { showAdminPage(); return; }
-  const pw = prompt('관리자 비밀번호를 입력하세요:');
-  if (pw === ADMIN_PW) {
-    if (isAdmin) { showAdminPage(); return; }
-    admLogin();
-  } else if (pw !== null) {
-    alert('비밀번호가 틀렸습니다.');
-    // 탭 active 상태 원복
-    document.querySelectorAll('.team-tab').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.team-tab')[0].classList.add('active');
-  }
+  admNeedLogin();
+  document.querySelectorAll('.team-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.team-tab')[0]?.classList.add('active');
 }
 
 function toggleAdmin() {
   if (isAdmin) { adminLogout(); return; }
-  const pw = prompt('관리자 비밀번호를 입력하세요:');
-  if (pw === ADMIN_PW) {
-    admLogin();
-  } else if (pw !== null) {
-    alert('비밀번호가 틀렸습니다.');
-  }
+  admNeedLogin();
 }
 
 // 관리 화면: 항목 제목을 눌러 접고 펴기 (탭마다 첫 항목만 펼침)
@@ -7116,13 +7111,7 @@ function luViewHtml(data, stats, label, meta){
     <div id="lv-wrap">${luViewInner()}</div></section>`;
 }
 async function luGoEditResult(id){
-  if(!isAdmin){
-    const pw = prompt('관리자 비밀번호를 입력하세요:');
-    if(pw===null) return;
-    if(pw!==ADMIN_PW){ alert('비밀번호가 틀렸습니다.'); return; }
-    isAdmin = true; admSetLock();
-    const ab = document.getElementById('admin-btn'); if(ab){ ab.textContent='관리자 ✓'; ab.classList.add('active'); }
-  }
+  if(!isAdmin){ admNeedLogin(); return; }
   await showAdminPage();
   for(let i=0;i<30;i++){
     const sel = document.getElementById('er-match-select');
@@ -7519,13 +7508,10 @@ function luRenderPrefs(){
     <button class="lu-btn" onclick="luSavePrefs()">💾 선수 설정 저장</button>`;
 }
 let luAuthed = false;
-const LU_PW = '1103';
 function luAuth(){
   if(isAdmin || luAuthed) return true;
-  const pw = prompt('저장하려면 관리자 비밀번호를 입력하세요:');
-  if(pw===null) return false;
-  if(pw!==LU_PW){ alert('비밀번호가 틀렸습니다.'); return false; }
-  luAuthed = true; return true;
+  admNeedLogin('저장은 카카오로 로그인한 관리자·운영진 계정만 할 수 있어요.');
+  return false;
 }
 async function luSaveAtt(){
   const mid = LU.matchId;
