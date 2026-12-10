@@ -47,7 +47,7 @@ begin
     coalesce(new.raw_user_meta_data->>'name',
              new.raw_user_meta_data->>'nickname',
              new.raw_user_meta_data->>'preferred_username',
-             new.raw_user_meta_data->>'full_name')
+             new.raw_user_meta_data->>'full_name')   -- 이메일은 mask_email.sql 에서 가려서 저장하도록 바뀜
   )
   on conflict (user_id) do nothing;
   return new;
