@@ -2484,9 +2484,11 @@ let allSeasons = [{id:1, year:2026}];
 
 /* ── 시즌 설정 (lineup_store 'app_season') ──
    current: 현재 시즌 id — 톱바 뱃지, 새 경기 등록, 통계 기본값의 기준 */
-function seasonName(id){ const x = allSeasons.find(s=>s.id===id); return x ? `${x.year} 시즌` : `시즌 ${id}`; }
+// pre:true = 프리시즌 (자기 시즌 안에서만 보이고, 정규 시즌·통산·상대전적에는 반영 안 됨)
+function seasonName(id){ const x = allSeasons.find(s=>s.id===+id); return x ? `${x.year} ${x.pre?'프리시즌':'시즌'}` : `시즌 ${id}`; }
+function seasonIsPre(id){ const x = allSeasons.find(s=>s.id===+id); return !!(x && x.pre); }
 function seasonApply(cfg){
-  if (cfg && Array.isArray(cfg.list) && cfg.list.length) allSeasons = cfg.list.map(x=>({id:+x.id, year:+x.year})).sort((a,b)=>a.year-b.year);
+  if (cfg && Array.isArray(cfg.list) && cfg.list.length) allSeasons = cfg.list.map(x=>({id:+x.id, year:+x.year, ...(x.pre?{pre:true}:{})})).sort((a,b)=>a.year-b.year || (b.pre?1:0)-(a.pre?1:0));
   if (cfg && cfg.current != null && allSeasons.some(x=>x.id===+cfg.current)) currentSeasonId = +cfg.current;
   currentSeasonName = seasonName(currentSeasonId);
   const b = document.getElementById('season-badge'); if (b) b.innerHTML = `<span>${currentSeasonName}</span>`;
@@ -2497,7 +2499,7 @@ async function seasonLoad(){
 }
 // 시즌 선택 드롭다운 (플레이어 통계·팀 통계 상단)
 function seasonSelect(sel, onchange){
-  return `<label class="ss-wrap"><select class="ss-sel" onchange="${onchange}(+this.value)" aria-label="시즌 선택">${[...allSeasons].reverse().map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${x.year} 시즌</option>`).join('')}</select></label>`;
+  return `<label class="ss-wrap"><select class="ss-sel" onchange="${onchange}(+this.value)" aria-label="시즌 선택">${[...allSeasons].reverse().map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${seasonName(x.id)}</option>`).join('')}</select></label>`;
 }
 // 시즌별 선수 기록 / 팀 요약 — 경기·기록 원본에서 직접 계산 (캐시)
 window._ssCache = {};
@@ -2523,11 +2525,14 @@ function seasonAdmin(){
   if (!isAdmin) return;
   document.getElementById('season-sheet')?.remove();
   const box = document.createElement('div'); box.id = 'season-sheet';
-  const next = Math.max(...allSeasons.map(x=>x.year)) + 1;
+  const next = Math.max(...allSeasons.filter(x=>!x.pre).map(x=>x.year)) + 1;
+  const hasPre = allSeasons.some(x=>x.pre && x.year===next);
   box.innerHTML = `<div class="lu-shade" onclick="document.getElementById('season-sheet').remove()"></div>
     <div class="lu-sheetbox ss-sheet"><h3>현재 시즌</h3><p>현재 시즌이 톱바 표시, 통계 기본값, 새 경기 등록 기준이 돼요.</p>
-    ${[...allSeasons].reverse().map(x=>`<button class="ss-opt${x.id===currentSeasonId?' on':''}" onclick="seasonSetCurrent(${x.id})">${x.year} 시즌${x.id===currentSeasonId?'<em>현재</em>':''}</button>`).join('')}
-    <button class="ss-add" onclick="seasonAdd(${next})">＋ ${next} 시즌 추가하고 현재 시즌으로</button></div>`;
+    ${[...allSeasons].reverse().map(x=>`<button class="ss-opt${x.id===currentSeasonId?' on':''}" onclick="seasonSetCurrent(${x.id})">${seasonName(x.id)}${x.id===currentSeasonId?'<em>현재</em>':''}</button>`).join('')}
+    ${hasPre?'':`<button class="ss-add" onclick="seasonAdd(${next},true)">＋ ${next} 프리시즌 추가하고 현재 시즌으로</button>`}
+    <button class="ss-add" onclick="seasonAdd(${next})">＋ ${next} 시즌 추가하고 현재 시즌으로</button>
+    <p style="margin-top:8px">프리시즌 경기는 프리시즌 안에서만 집계되고, 정규 시즌·통산·상대전적에는 반영되지 않아요.</p></div>`;
   document.body.appendChild(box);
 }
 async function seasonSave(cfg){
@@ -2541,12 +2546,13 @@ async function seasonSave(cfg){
   return true;
 }
 function seasonSetCurrent(id){ if (id===currentSeasonId) { document.getElementById('season-sheet')?.remove(); return; } if(!confirm(`${seasonName(id)}을 현재 시즌으로 바꿀까요?`)) return; seasonSave({current:id, list:allSeasons}); }
-async function seasonAdd(year){
-  if (!confirm(`${year} 시즌을 추가하고 현재 시즌으로 바꿀까요?\n이후 등록하는 경기는 ${year} 시즌으로 저장돼요.`)) return;
+async function seasonAdd(year, pre){
+  const nm = `${year} ${pre?'프리시즌':'시즌'}`;
+  if (!confirm(`${nm}을 추가하고 현재 시즌으로 바꿀까요?\n이후 등록하는 경기는 ${nm}으로 저장돼요.`)) return;
   const id = Math.max(...allSeasons.map(x=>x.id)) + 1;
   // seasons 테이블이 있으면 같은 id로 추가 (없으면 무시)
-  try { await fetch(`${SUPA_URL}/rest/v1/seasons`, {method:'POST', headers:{apikey:SUPA_KEY,Authorization:`Bearer ${SUPA_KEY}`,'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({id, name:`${year} 시즌`})}); } catch(e){}
-  seasonSave({current:id, list:[...allSeasons, {id, year}]});
+  try { await fetch(`${SUPA_URL}/rest/v1/seasons`, {method:'POST', headers:{apikey:SUPA_KEY,Authorization:`Bearer ${SUPA_KEY}`,'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({id, year, name:nm})}); } catch(e){}
+  seasonSave({current:id, list:[...allSeasons, {id, year, ...(pre?{pre:true}:{})}]});
 }
 let allAdminMatches = [];
 let allOpponents = [];
@@ -3026,8 +3032,9 @@ async function ovH2H(u){
   let rows = [];
   try{
     const f = u.opponent_id ? `opponent_id=eq.${u.opponent_id}` : `opponent=eq.${encodeURIComponent(nm)}`;
-    rows = await api(`matches?select=id,match_date,result,our_score,opponent_score&status=eq.finished&${f}&order=match_date.desc`);
+    rows = await api(`matches?select=id,match_date,result,our_score,opponent_score,season_id&status=eq.finished&${f}&order=match_date.desc`);
   }catch(e){}
+  rows = (rows||[]).filter(m=>!seasonIsPre(m.season_id));   // 프리시즌 경기는 상대전적에서 제외
   if(window._nextMatch!==u) return;
   rows = (rows||[]).filter(m=>m.result);
   if(!rows.length){ box.innerHTML = '<span class="nm-h2h-l">상대전적</span><span>첫 맞대결이에요 ⚔️</span>'; return; }
@@ -5828,7 +5835,7 @@ async function showMatch(matchId, skipPushState) {
   const rcBg = rc==='win'?'#e8f5e9':rc==='lose'?'#ffebee':'#f5f5f5';
 
   // 역대 전적 계산
-  const h2h = allMatches.filter(x=>(x.opponents?.name||x.opponent)===oppName);   // 종료된 이 경기 결과도 포함
+  const h2h = allMatches.filter(x=>(x.opponents?.name||x.opponent)===oppName && !seasonIsPre(x.season_id));   // 프리시즌 제외   // 종료된 이 경기 결과도 포함
   const h2hWins = h2h.filter(x=>x.result==='Win').length;
   const h2hDraws = h2h.filter(x=>x.result==='Draw').length;
   const h2hLoses = h2h.filter(x=>x.result==='Lose').length;
@@ -6260,7 +6267,7 @@ function formCol(v){ return v>=10?'#c99700':v>=9?'#1e88e5':v>=8?'#2e7d32':v>=7?'
 function mrRender(){
   const D = window._mr, ov = document.getElementById('my-record'); if(!D || !ov) return;
   const keepY = ov.scrollTop;
-  const inScope = r => D.scope==='all' || r.matches.season_id===D.scope;
+  const inScope = r => D.scope==='all' ? !seasonIsPre(r.matches.season_id) : r.matches.season_id===D.scope;
   const mine = D.me.filter(inScope).sort((a,b)=>new Date(b.matches.match_date)-new Date(a.matches.match_date));
   const played = mine.filter(r=>r.attended);
   const sum = k => played.reduce((s,r)=>s+(r[k]||0),0);
@@ -6272,7 +6279,7 @@ function mrRender(){
   const ranks = [['득점',rank(o=>o.g),G],['도움',rank(o=>o.a),A],['공격P',rank(o=>o.g+o.a),G+A],['출전',rank(o=>o.gp),GP]];
   // 레이팅
   const msByMatch = {}; D.me.forEach(r=>msByMatch[r.match_id]=r);
-  const rated = D.votes.filter(v=>v.matches && (D.scope==='all'||v.matches.season_id===D.scope)).map(v=>{
+  const rated = D.votes.filter(v=>v.matches && (D.scope==='all'?!seasonIsPre(v.matches.season_id):v.matches.season_id===D.scope)).map(v=>{
     const s = msByMatch[v.match_id] || {};
     // 경기 상세 화면과 같은 기준: 실점 = 상대 득점, 수비수 여부는 투표 기록 우선·없으면 포지션
     return { id:v.match_id, r: ratingFor(v, s, D.p.id, D.p.position) };
@@ -6321,7 +6328,7 @@ function mrRender(){
   if(D.p.join_date){ const days = Math.floor((Date.now()-new Date(D.p.join_date))/86400000); if(days>=0) together = days>=365 ? `함께한 지 ${Math.floor(days/365)}년 ${Math.floor(days%365/30)}개월` : `함께한 지 ${days}일`; }
   // ── 더 자세한 기록 ──
   const byDate = (a,b)=>new Date(a.match_date)-new Date(b.match_date);
-  const teamM = (D.matches||[]).filter(m=>D.scope==='all'||m.season_id===D.scope).sort(byDate);
+  const teamM = (D.matches||[]).filter(m=>D.scope==='all'?!seasonIsPre(m.season_id):m.season_id===D.scope).sort(byDate);
   const playedIds = new Set(played.map(r=>r.match_id));
   const TM = teamM.length, attRate = TM ? Math.round(GP/TM*100) : null;
   let cs = 0, bestAtt = 0, prevBest = 0; teamM.forEach(m=>{ if(playedIds.has(m.id)){ cs++; bestAtt = Math.max(bestAtt,cs); } else { prevBest = Math.max(prevBest,cs); cs = 0; } });
@@ -6426,7 +6433,7 @@ function mrRender(){
     <button onclick="ovClose('my-record')" style="background:none;border:none;color:var(--skyblue);font:inherit;font-size:14px;padding:6px 0;cursor:pointer">← 닫기</button>
     <div class="tc">
       ${D.p.number!=null?`<div class="tc-wm" aria-hidden="true">${D.p.number}</div>`:''}
-      <div class="tc-top"><span class="tc-tag"><img src="emblem_v4.png" alt=""><span>MY RECORD</span></span><span class="tc-scope">${D.scope==='all'?'통산':D.scope===currentSeasonId?luEsc(currentSeasonName):'시즌 '+D.scope}</span></div>
+      <div class="tc-top"><span class="tc-tag"><img src="emblem_v4.png" alt=""><span>MY RECORD</span></span><span class="tc-scope">${D.scope==='all'?'통산':luEsc(seasonName(D.scope))}</span></div>
       <div class="tc-id">
         <div class="tc-ph">${D.p.photo_url?`<img src="${D.p.photo_url}" referrerpolicy="no-referrer" alt="">`:`<b>${luEsc((D.p.name||'?').charAt(0))}</b>`}${mpv==='B'&&mp?`<span class="tc-pb">${mp.code}</span>`:''}</div>
         <div style="min-width:0"><div class="tc-a">${D.p.number!=null?`<span class="tc-ano">${D.p.number}</span>`:''}<div class="tc-name${(D.p.name||'').length>4?' long':''}">${luEsc(D.p.name)}</div></div>
@@ -6436,7 +6443,7 @@ function mrRender(){
       ${mpv==='C'&&mp?`<div class="tc-mpc"><span class="l">${mpLbl} 가장 많이 뛴 포지션</span><b>${mp.code}</b><i><u style="width:${mp.pct}%"></u></i><em>${fq(mp.q)} · ${mp.pct}%</em></div>`:''}
       <div class="tc-stats n4">${[[GP,'출전'],[G,'득점'],[A,'도움'],[MOM,'MOM']].map(([v,l])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     </div>
-    <div style="display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px">${pill(currentSeasonId, currentSeasonName)}${seasons.filter(s=>s!==currentSeasonId).map(s=>pill(s,'시즌 '+s)).join('')}${pill('all','통산')}</div>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px">${pill(currentSeasonId, currentSeasonName)}${seasons.filter(s=>s!==currentSeasonId).map(s=>pill(s,seasonName(s))).join('')}${pill('all','통산')}</div>
     ${GP ? `<div class="rs">
     ${apMix}
     ${rtCard}
