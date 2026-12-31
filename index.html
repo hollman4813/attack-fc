@@ -305,6 +305,16 @@
   .nm-b h4{margin:0;font-size:19px;font-weight:800;color:var(--team-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nm-b p{margin:2px 0 0;font-size:12px;color:#51607a;line-height:1.5}
   .nm-go{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:20px;color:#b8c2d0}
+  .nm-live{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#f1f5fa}
+  .nm-live[hidden]{display:none}
+  .nm-live-t{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:800;color:var(--team-deep)}
+  .nm-live-t.r{justify-content:flex-end}
+  .nm-live-t span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nm-live-t>img,.nm-live-t>svg{flex:none}
+  .nm-live-t:not(.r)>img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+  .nm-live-s{font-family:'Teko','Noto Sans KR',sans-serif;font-size:36px;font-weight:600;line-height:1;color:var(--team-deep);white-space:nowrap}
+  .f-teko .nm-live-s{line-height:.8;padding-top:5px}
+  .nm-live-s i{font-style:normal;opacity:.4;margin:0 8px}
   .nm-c{margin-top:12px;padding-top:10px;border-top:1px solid #eef1f5;font-size:12px;color:#51607a}
   .nm-c{display:flex;align-items:center;gap:8px;white-space:nowrap}
   .nm-h2h-l{flex:none;font-weight:800;color:#51607a}
@@ -2610,12 +2620,16 @@ async function loadOverview() {
     document.getElementById('next-match-card').innerHTML = `
       <div class="nm-a"><span>다음 경기 · ${d.getMonth()+1}월 ${d.getDate()}일 (${wd})${u.match_time?' '+String(u.match_time).slice(0,5):''}</span><b class="nm-dd" id="nm-dd"></b></div>
       <div class="nm-b"><div class="nm-o">${oppLogo(u, 34)}</div><div style="min-width:0"><h4>vs ${luEsc(u.opponents?.name || u.opponent || '')}</h4><p>📍 ${luEsc(u.grounds?.name || u.ground || '미정')}<span id="nm-wx"></span></p></div><span class="nm-go">›</span></div>
+      <div class="nm-live" id="nm-live" role="group" hidden></div>
       <div class="nm-c" id="nm-h2h"><span class="nm-h2h-l">상대전적</span><span style="color:var(--muted)">로딩 중...</span></div>`;
     document.getElementById('next-match-card').onclick = () => showMatch(u.id);
     ovCountdown();
     ovH2H(u);
     if(!window._nmTimer) window._nmTimer = setInterval(ovCountdown, 30000);
     document.getElementById('next-match-wrap').style.display = 'block';
+  } else {   // 남은 경기가 없으면 방금 종료한 경기 카드가 LIVE로 남지 않게
+    window._nextMatch = null;
+    document.getElementById('next-match-wrap').style.display = 'none';
   }
 
   // 시즌 통계 + 최근 경기 (기록지)
@@ -3022,10 +3036,40 @@ function ovCountdown(){
   const day = String(u.match_date).slice(0,10);
   const today = new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
   const dn = Math.round((new Date(day+'T00:00:00+09:00') - new Date(today+'T00:00:00+09:00'))/86400000);
+  ovLiveScore(u);
   if(luIsLive(u)){ dd.textContent='● LIVE'; dd.className='nm-dd live'; return; }
   if(luIsOver(u)){ dd.textContent='경기 종료'; dd.className='nm-dd over'; return; }
   dd.className='nm-dd'; dd.textContent = dn>0 ? 'D-'+dn : 'D-DAY';
 }
+// 경기 중 스코어: 쿼터별 골 기록을 합산해 일정 카드에 표시. 30초마다(ovCountdown) + 앱으로 돌아올 때 새로 읽음
+// 시작 후 2시간이 지나도 종료 처리 전이면 기록된 스코어는 계속 보여 준다
+async function ovLiveScore(u){
+  if(!luIsLive(u) && !luIsOver(u)) return;
+  const id = u.id;
+  if(window._ovLive && window._ovLive.id===id) ovLiveDraw(u);   // 카드를 다시 그렸을 때 직전 스코어 먼저
+  const card = document.getElementById('next-match-card');
+  if(document.hidden || (window._ovLive && window._ovLive.id===id && !card.offsetParent)) return;   // 안 보일 때는 요청하지 않음
+  const seq = window._ovLiveSeq = (window._ovLiveSeq||0)+1;
+  try{
+    const keys = ['match_'+id, ...[0,1,2,3].map(q=>`rec_${id}_${q}`)].join(',');
+    const res = await fetch(`${SUPA_URL}/rest/v1/${LU_STORE}?select=key,data&key=in.(${keys})`, {headers:{apikey:SUPA_KEY,Authorization:`Bearer ${SUPA_KEY}`}, cache:'no-store'});
+    if(!res.ok) return;   // 실패를 0:0으로 보여 주지 않고 직전 스코어 유지
+    const by = {}; (await res.json()).forEach(r=>{ by[r.key] = r.data; });
+    if(seq!==window._ovLiveSeq || window._nextMatch!==u) return;
+    const old = (by['match_'+id]||{}).rec;   // 예전 방식: 라인업 안에 저장된 기록
+    let us = 0, them = 0;
+    [0,1,2,3].forEach(q=>{ const c = luQScore(by[`rec_${id}_${q}`] || (old&&old[q])); us += c.us; them += c.them; });
+    window._ovLive = {id, us, them};
+    ovLiveDraw(u);
+  }catch(e){}
+}
+function ovLiveDraw(u){
+  const el = document.getElementById('nm-live'), v = window._ovLive; if(!el || !v) return;
+  el.hidden = !luIsLive(u) && !v.us && !v.them;
+  el.setAttribute('aria-label', `현재 스코어 어택 ${v.us} 대 상대 ${v.them}`);
+  el.innerHTML = `<div class="nm-live-t"><img src="emblem_v4.png" alt=""><span>ATTACK</span></div><div class="nm-live-s">${v.us}<i>:</i>${v.them}</div><div class="nm-live-t r"><span>${luEsc(u.opponents?.name || u.opponent || '')}</span>${oppLogo(u, 32)}</div>`;
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) ovCountdown(); });
 // 다음 상대와의 통산 상대전적
 async function ovH2H(u){
   const box = document.getElementById('nm-h2h'); if(!box) return;
